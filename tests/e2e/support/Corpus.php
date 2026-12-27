@@ -6,15 +6,29 @@ namespace uiawesome\htmlpurifier\tests\e2e\support;
 
 use RuntimeException;
 
+use function curl_error;
+use function curl_exec;
+use function curl_init;
+use function curl_setopt_array;
+use function error_get_last;
 use function explode;
 use function file_get_contents;
 use function file_put_contents;
+use function function_exists;
 use function in_array;
 use function is_dir;
 use function is_file;
+use function is_string;
 use function mkdir;
 use function preg_match_all;
 use function trim;
+
+use const CURLOPT_CONNECTTIMEOUT;
+use const CURLOPT_FAILONERROR;
+use const CURLOPT_FOLLOWLOCATION;
+use const CURLOPT_RETURNTRANSFER;
+use const CURLOPT_TIMEOUT;
+use const CURLOPT_USERAGENT;
 
 /**
  * Collects the samples of the OWASP XSS Filter Evasion Cheat Sheet, to use as input of the end-to-end tests.
@@ -55,20 +69,8 @@ final class Corpus
 
         $path = "{$directory}/owasp-evasion.md";
 
-        if (!is_file($path)) {
-            $download = @file_get_contents(self::URL);
-
-            if ($download === false || $download === '') {
-                throw new RuntimeException(
-                    'The OWASP sheet cannot be downloaded.',
-                );
-            }
-
-            if (file_put_contents($path, $download) === false) {
-                throw new RuntimeException(
-                    "The file '{$path}' cannot be written.",
-                );
-            }
+        if (!is_file($path) && file_put_contents($path, self::download()) === false) {
+            throw new RuntimeException("The file '{$path}' cannot be written.");
         }
 
         $sheet = file_get_contents($path);
@@ -94,5 +96,41 @@ final class Corpus
         }
 
         return $inputs;
+    }
+
+    /**
+     * Downloads the sheet with the cURL extension, or with the HTTP stream wrapper when it is not loaded.
+     *
+     * @throws RuntimeException If the download fails, with the reason that the transport reports.
+     */
+    private static function download(): string
+    {
+        $handle = function_exists('curl_init') ? curl_init(self::URL) : false;
+
+        if ($handle !== false) {
+            curl_setopt_array(
+                $handle,
+                [
+                    CURLOPT_CONNECTTIMEOUT => 15,
+                    CURLOPT_FAILONERROR => true,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 60,
+                    CURLOPT_USERAGENT => 'html-purifier-e2e',
+                ],
+            );
+
+            $content = curl_exec($handle);
+            $reason = curl_error($handle);
+        } else {
+            $content = @file_get_contents(self::URL);
+            $reason = error_get_last()['message'] ?? 'unknown error';
+        }
+
+        if (!is_string($content) || $content === '') {
+            throw new RuntimeException("The OWASP sheet cannot be downloaded: {$reason}");
+        }
+
+        return $content;
     }
 }

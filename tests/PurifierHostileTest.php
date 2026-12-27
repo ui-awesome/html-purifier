@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace uiawesome\htmlpurifier\tests;
+
+use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
+use uiawesome\htmlpurifier\ParserLoad;
+use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\tests\provider\PurifierHostileProvider;
+use uiawesome\htmlpurifier\tests\support\TestCase;
+
+use function hrtime;
+use function memory_get_peak_usage;
+use function memory_get_usage;
+use function memory_reset_peak_usage;
+
+/**
+ * Tests for the time and memory that {@see Purifier} needs for hostile markup.
+ *
+ * They run the whole package for each input, so they do not count as coverage.
+ *
+ * {@see PurifierHostileProvider} for test case data providers.
+ */
+#[CoversNothing]
+#[Group('html-purifier')]
+final class PurifierHostileTest extends TestCase
+{
+    /**
+     * Memory that a hostile input can take, besides the memory in use.
+     */
+    private const int MAX_BYTES = 256 * 1_048_576;
+    /**
+     * Time that a hostile input can take; the parser alone would need minutes or gigabytes for some of them.
+     */
+    private const int MAX_NANOSECONDS = 5_000_000_000;
+
+    #[DataProviderExternal(PurifierHostileProvider::class, 'hostile')]
+    public function testHandlesHostileMarkupInTimeAndMemory(string $html): void
+    {
+        $purifier = new Purifier();
+
+        foreach ([$purifier->purify(...), $purifier->purifyDocument(...)] as $purify) {
+            memory_reset_peak_usage();
+
+            $memory = memory_get_usage();
+            $time = hrtime(true);
+
+            $output = $purify($html);
+
+            self::assertLessThan(
+                self::MAX_NANOSECONDS,
+                hrtime(true) - $time,
+                'The time must stay bounded.',
+            );
+            self::assertLessThan(
+                self::MAX_BYTES,
+                memory_get_peak_usage() - $memory,
+                'The memory must stay bounded.',
+            );
+            self::assertFalse(
+                ParserLoad::isExcessive($output),
+                'The output must be cheap to parse.',
+            );
+            self::assertSame(
+                $output,
+                $purify($output),
+                'A second pass must change nothing.',
+            );
+        }
+    }
+}

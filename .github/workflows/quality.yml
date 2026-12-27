@@ -10,4 +10,7 @@ permissions:
 
 jobs:
   quality:
-    uses: yii2-framework/actions/.github/workflows/quality.yml@1a1132f393d2572abaf9cc1fe75c5c86fce8c211 # v2.0.8
+    uses: yii2-framework/actions/.github/workflows/quality.yml@b502ea58339eaa47fa9a6a5245b233e70a4cde24 # v2.0.11
+    with:
+      # Fragments of obfuscated attack strings and Unicode property names used in tests and examples.
+      codespell-ignore-words-list: ascript,behavio,caf,cript,expres,imgage,nd

@@ -1,19 +1,31 @@
-# Installation guide
+# Installation
 
-## System requirements
-
-- [`PHP`](https://www.php.net/downloads) 8.3 or higher.
-- [`Composer`](https://getcomposer.org/download/) for dependency management.
-- [`Yii2`](https://github.com/yiisoft/yii2/tree/22.0) 22.0 development branch.
-
-## Installation
-
-Install the extension with [Composer](https://getcomposer.org/download/).
+HTML Purifier is framework-independent and requires PHP 8.4 or newer with the `dom` extension.
 
 ```bash
-composer require github_username/github_repository-name "yiisoft/yii2:^22.0@dev"
+composer require ui-awesome/html-purifier:^0.1
 ```
 
-The application must explicitly allow the Yii development branch, as shown in the command above.
+The package has no other runtime dependencies. No cache directory, frontend build, JavaScript assets, or service
+configuration is required.
+
+Load the application's Composer autoloader and call `Purifier::purify()`.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use uiawesome\htmlpurifier\Purifier;
+
+$html = (new Purifier())->purify('<p onclick="steal()">Hello <b>world</b></p><script>steal()</script>');
+
+echo $html;
+// <p>Hello <b>world</b></p>
+```
+
+Consult [configuration](configuration.md), [usage examples](examples.md) and [testing](testing.md) for the next steps.
 
 [Back to documentation](../README.md#documentation)

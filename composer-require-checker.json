@@ -1,5 +1,7 @@
 {
-    "symbol-whitelist": [],
+    "symbol-whitelist": [
+        "LIBXML_NOERROR"
+    ],
     "php-core-extensions": [
         "Core",
         "date",

@@ -5,14 +5,19 @@
   bootstrap="./vendor/autoload.php"
   cacheDirectory="./runtime/.phpunit.cache"
   colors="true"
+  defaultTestSuite="html-purifier"
   executionOrder="depends,defects"
   failOnRisky="true"
   failOnWarning="true"
   stopOnFailure="false"
 >
   <testsuites>
-    <testsuite name="Package-Name">
+    <testsuite name="html-purifier">
       <directory>tests</directory>
+      <exclude>tests/e2e</exclude>
+    </testsuite>
+    <testsuite name="e2e">
+      <directory>tests/e2e</directory>
     </testsuite>
   </testsuites>
 

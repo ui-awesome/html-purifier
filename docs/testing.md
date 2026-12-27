@@ -129,8 +129,8 @@ composer check-dependencies
 The `e2e` test suite purifies every sample of the
 [OWASP XSS Filter Evasion Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/XSS_Filter_Evasion_Cheat_Sheet.html)
 as a fragment and as a document, with the default policy and with every feature enabled. It checks that no output keeps
-a script carrier, that a second pass changes nothing, and that headless Chrome runs no script when it loads the outputs.
-An unsanitized control proves on every run that a script would be detected.
+a script carrier, that a second pass with the same policy changes nothing, and that headless Chrome runs no script when
+it loads the outputs. An unsanitized control proves on every run that a script would be detected.
 
 ```bash
 composer e2e

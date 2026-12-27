@@ -16,6 +16,7 @@ use function is_array;
 use function preg_match;
 use function preg_match_all;
 use function rtrim;
+use function str_replace;
 use function str_starts_with;
 use function strtolower;
 use function substr;
@@ -57,6 +58,10 @@ final class AttributeFilter
      */
     private const string SOURCE_CANDIDATE = '~([^ \t\n\f\r,][^ \t\n\f\r]*(?<!,))'
         . '(?:[ \t\n\f\r]++([^ \t\n\f\r,][^,]*+))?+~';
+    /**
+     * Descriptor of a candidate: a width above zero or a density. A browser drops a candidate with any other one.
+     */
+    private const string SOURCE_DESCRIPTOR = '~\A(?:0*+[1-9]\d*+w|(?:\d++(?:\.\d++)?+|\.\d++)(?:[eE][+-]?+\d++)?+x)?+\z~';
     /**
      * Characters that HTML treats as whitespace in attribute values.
      */
@@ -264,8 +269,9 @@ final class AttributeFilter
      */
     private function navigation(string $value): string|null
     {
-        $trimmed = trim($value, "\x00..\x20");
-        $fragment = str_starts_with($trimmed, '#') ? $this->fragment($trimmed) : null;
+        // The URL sanitizer and the browser drop these characters as well.
+        $reference = str_replace(["\t", "\n", "\r"], '', trim($value, "\x00..\x20"));
+        $fragment = str_starts_with($reference, '#') ? $this->fragment($reference) : null;
 
         return $this->policy->url->sanitize($fragment ?? $value);
     }
@@ -405,7 +411,7 @@ final class AttributeFilter
             $candidate = rtrim("{$url} {$descriptor}");
 
             if (
-                preg_match('~\A(?:[1-9]\d*+w|\d++(?:\.\d++)?+x)?+\z~', $descriptor) === 1
+                preg_match(self::SOURCE_DESCRIPTOR, $descriptor) === 1
                 && self::sourceCandidates($candidate) === [[$url, $descriptor]]
             ) {
                 $candidates[] = $candidate;

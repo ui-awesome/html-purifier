@@ -519,6 +519,26 @@ final class PolicyProvider
                 '<div itemscope="" itemtype="https://schema.org/FAQPage"><h3 itemprop="name" accesskey="s">q</h3></div>'
                 . '<p>a</p>',
             ],
+            'nested element that ends another one at the depth' => [
+                static fn(Policy $policy): Policy => $policy->withMaxDepth(2),
+                '<a><marquee><a><b>x</b></a></marquee></a>',
+                '<a></a><a><b>x</b></a>',
+            ],
+            'nested element that ends another one at the lowest depth' => [
+                static fn(Policy $policy): Policy => $policy->withMaxDepth(1),
+                '<a>a<marquee><a>b<i>c</i></a>d<i>e</i></marquee></a>',
+                '<a>a</a><a>b</a>d<i>e</i>',
+            ],
+            'nested element that ends no other one at the depth' => [
+                static fn(Policy $policy): Policy => $policy->withMaxDepth(1),
+                '<p>a<a>b</a>c</p>',
+                '<p>ac</p>',
+            ],
+            'nested element that moves behind the one that ends' => [
+                static fn(Policy $policy): Policy => $policy->withMaxDepth(2),
+                '<a><marquee><i><a>a<b>b</b></a>c<b>d<u>e</u></b></i>f<b>g<u>h</u></b></marquee></a>',
+                '<a></a><i><a>a</a>c<b>d</b></i>f<b>g<u>h</u></b>',
+            ],
             'nested elements beyond the depth' => [
                 static fn(Policy $policy): Policy => $policy->withMaxDepth(2),
                 '<div><p>a<b>b</b>c</p><font><i>d<u>e</u></i></font></div>f',
@@ -567,6 +587,53 @@ final class PolicyProvider
                 static fn(Policy $policy): Policy => $policy->withoutAttributes('*', 'aria-*'),
                 '<p aria-hidden="true" title="a">b</p>',
                 '<p title="a">b</p>',
+            ],
+            'removed wildcard of an element' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withAttributes('p', ['data-id' => AttributeType::TEXT, 'data' => AttributeType::RESOURCE])
+                    ->withDataAttributes('data-key')
+                    ->withoutAttributes('P', 'DATA-*'),
+                '<p data-id="a" data-key="b" data="c" aria-label="d">e</p><i data-key="f">g</i>',
+                '<p data="c" aria-label="d">e</p><i data-key="f">g</i>',
+            ],
+            'removed wildcard of an element, with a name that is allowed again' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withoutAttributes('p', 'data-*')
+                    ->withDataAttributes()
+                    ->withAttributes('p', ['data-id' => AttributeType::TEXT]),
+                '<p data-id="a" data-key="b">c</p><i data-key="d">e</i>',
+                '<p data-id="a">c</p><i data-key="d">e</i>',
+            ],
+            'removed wildcard with names of data attributes' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withDataAttributes('data-id')
+                    ->withoutAttributes('*', 'data-*'),
+                '<p data-id="a" title="b" aria-label="c">d</p>',
+                '<p title="b" aria-label="c">d</p>',
+            ],
+            'removed wildcard with names of data attributes that are allowed again' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withDataAttributes()
+                    ->withoutAttributes('*', 'data-*')
+                    ->withDataAttributes('data-id'),
+                '<p data-id="a" data-key="b">c</p>',
+                '<p data-id="a">c</p>',
+            ],
+            'removed wildcard with names of references' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withIds('u-')
+                    ->withDataAttributes('data-id')
+                    ->withoutAttributes('*', 'aria-*'),
+                '<p id="a" aria-controls="a" aria-owns="a" aria-label="a" data-id="b">c</p>',
+                '<p id="u-a" data-id="b">c</p>',
+            ],
+            'removed wildcard with names of references that are allowed again' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withIds('u-')
+                    ->withoutAttributes('*', 'aria-*')
+                    ->withAttributes('*', ['aria-owns' => AttributeType::ID_REFERENCES]),
+                '<p aria-controls="a" aria-owns="a" aria-label="a">c</p>',
+                '<p aria-owns="u-a">c</p>',
             ],
             'style sheet attributes stay removed when the scope changes' => [
                 static fn(Policy $policy): Policy => $policy

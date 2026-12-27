@@ -19,6 +19,44 @@ use uiawesome\htmlpurifier\tests\provider\OutputLevelProvider;
 #[Group('html-purifier')]
 final class OutputLevelTest extends TestCase
 {
+    public function testDepthCountsOnlyElementsThatHaveNotEnded(): void
+    {
+        $body = self::body();
+        $a = self::open(self::open($body, 'p'), 'a');
+        $i = self::open($a, 'i');
+        $b = self::open($i, 'b');
+
+        $b->end('a');
+
+        self::assertSame(
+            [
+                2,
+                3,
+            ],
+            [
+                $i->depth,
+                $b->depth,
+            ],
+            'Elements that move out of the ended one must rise.',
+        );
+        self::assertSame(
+            1,
+            $a->current()->depth,
+            'The rest must go to the level around the ended one.',
+        );
+        self::assertSame(
+            [
+                4,
+                2,
+            ],
+            [
+                self::open($b, 'a')->depth,
+                self::open($a, 'u')->depth,
+            ],
+            'New levels must not count the ended one.',
+        );
+    }
+
     public function testEndMovesTheElementThatLeadsToTheLevelBehindTheEndedOne(): void
     {
         $body = self::body();
@@ -98,6 +136,37 @@ final class OutputLevelTest extends TestCase
             "<a><{$barrier}><b></b></{$barrier}>1</a>",
             $body->element()->innerHTML,
             'The element outside the barrier must stay open.',
+        );
+    }
+
+    public function testHoldsElementsThatCanEnd(): void
+    {
+        $a = self::open(self::body(), 'a');
+        $td = self::open(self::open($a, 'b'), 'td');
+        $nobr = self::open($td, 'nobr');
+
+        self::assertTrue(
+            $nobr->holds('nobr'),
+            'The level itself must count.',
+        );
+        self::assertFalse(
+            $nobr->holds('a'),
+            'An element outside of a barrier must be hidden.',
+        );
+        self::assertTrue(
+            $td->holds('td'),
+            'A barrier must not hide itself.',
+        );
+        self::assertFalse(
+            $a->holds('b'),
+            'Elements inside must not count.',
+        );
+
+        $nobr->end('nobr');
+
+        self::assertFalse(
+            $nobr->holds('nobr'),
+            'An element must not end twice.',
         );
     }
 

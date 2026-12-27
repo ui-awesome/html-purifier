@@ -6,6 +6,12 @@ namespace uiawesome\htmlpurifier;
 
 use RuntimeException;
 
+use function array_pop;
+use function end;
+use function in_array;
+use function str_starts_with;
+use function strlen;
+use function strtolower;
 use function strtr;
 
 /**
@@ -13,8 +19,9 @@ use function strtr;
  *
  * Comments, the content of `<script>` and similar elements, and quoted attribute values can hold text that looks like
  * tags. The outline removes them exactly as an HTML tokenizer reads them. The tokenizer depends on the elements around
- * a tag inside SVG, MathML, `<select>`, `<template>`, `<frameset>` and `<plaintext>`. Common forms of the first three
- * are recognized as a whole; any other occurrence ends the exact part, and the rest of the markup stays as it is.
+ * a tag inside SVG, MathML, `<select>`, `<frameset>`, `<plaintext>` and a `<template>` with a `<col>`. Common forms of
+ * the first three hold only what a tokenizer reads in the same way everywhere, so the outline can replace them. Any
+ * other occurrence ends the exact part, and the rest of the markup stays as it is.
  *
  * The outline never decides what the purifier keeps.
  *
@@ -54,25 +61,53 @@ final class MarkupOutline
     private const string ATTRIBUTE = '[ \t\n\f\r/]*+[^ \t\n\f\r"\'<>/=]++(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
         . '(?:"[^"<>]*+"|\'[^\'<>]*+\'|[^ \t\n\f\r"\'<>=`]++))?+';
     /**
+     * CDATA section without a sign that could start a tag, because HTML reads the section as a comment that ends sooner.
+     */
+    private const string CDATA = '<!\[CDATA\[(?:[^\]<]++|\](?!\]>))*+\]\]>';
+    /**
      * Comment, or what a tokenizer reads as one.
      */
     private const string COMMENT = '!--(?:-?>|(?:[^-]++|-(?!-!?>))*+(?:--!?>|\z))|[!?][^>]*+>?|/(?![a-z])[^>]*+>?';
+    /**
+     * Options and groups that the start tag of another one ends.
+     */
+    private const array OPTIONAL_END = [
+        'optgroup' => [
+            'optgroup',
+            'option',
+        ],
+        'option' => ['option'],
+    ];
     /**
      * Elements whose content is text.
      */
     private const string RAW_TEXT = 'iframe|noembed|noframes|script|style|textarea|title|xmp';
     /**
+     * Template that holds neither a column nor another template.
+     *
+     * The parser ignores most elements in a template that starts with a column, also the ones that hold raw text.
+     */
+    private const string TEMPLATE = 'template' . self::END . self::ATTRIBUTES . '(?:[^<]++|<!--(?!-?>)(?:[^-]++|-(?!-!?>))*+'
+        . '--!?>|<(' . self::RAW_TEXT . ')' . self::END . self::ATTRIBUTES . '(?:[^<]++|<(?!/\g{-1}' . self::END . '|!--))*+'
+        . '</\g{-1}[ \t\n\f\r]*+>|</?+(?!(?:col|template|' . self::RAW_TEXT . ')' . self::END . ')' . self::NAME
+        . self::ATTRIBUTES . ')*+</template' . self::END;
+    /**
      * Groups that decide what the outline keeps of a token.
+     *
+     * The parser drops a doctype and an end tag without a name, so nothing takes their place in the parsed markup.
      *
      * The content of a script can end at another place than its first end tag if it has both a comment and a start tag,
      * so such a script ends the exact part.
      */
     private const string TOKENS = '~<(?:'
-        . '(?<whole>' . self::WHOLE_SVG . '|' . self::WHOLE_MATHML . '|' . self::WHOLE_SELECT . '|' . self::COMMENT . ')'
+        . '(?<whole>' . self::WHOLE_SVG . '|' . self::WHOLE_MATHML . '|' . self::WHOLE_SELECT . ')'
+        . '|(?<dropped>!doctype[^>]*+>?|/>)'
+        . '|(?<comment>' . self::COMMENT . ')'
         . '|(?<raw>' . self::RAW_TEXT . ')' . self::END . '(?<start>' . self::TAG_REST . ')'
         . '(?:(?:[^<]++|<(?!/\k<raw>' . self::END . '|!--))*+|(?:[^<]++|<(?!/?\k<raw>' . self::END . '))*+)'
         . '(?:</\k<raw>' . self::END . self::TAG_REST . '|\z)'
-        . '|(?<opaque>(?:frameset|math|plaintext|select|svg|template|' . self::RAW_TEXT . ')' . self::END . '.*+)'
+        . '|(?<opaque>(?:frameset|math|plaintext|select|svg|(?!' . self::TEMPLATE . ')template|' . self::RAW_TEXT . ')'
+        . self::END . '.*+)'
         . '|/?' . self::NAME . self::ATTRIBUTES . '(*SKIP)(*FAIL)'
         . '|(?<slash>/?)(?<name>[a-z][^ \t\n\f\r/>]*+)(?<rest>' . self::TAG_REST . ')'
         . '|(?<unfinished>/?[a-z].*+)'
@@ -81,7 +116,7 @@ final class MarkupOutline
      * Element that holds text only, which makes no difference between markup and raw text.
      */
     private const string WHOLE_LEAF = self::END . self::ATTRIBUTES
-        . '(?:[^<]++|<!\[CDATA\[(?:[^\]]++|\](?!\]>))*+\]\]>)*+</\g{-1}[ \t\n\f\r]*+>';
+        . '(?:[^<]++|' . self::CDATA . ')*+</\g{-1}[ \t\n\f\r]*+>';
     /**
      * MathML that only holds MathML.
      */
@@ -104,6 +139,10 @@ final class MarkupOutline
         . '|<(desc|script|style|title)' . self::WHOLE_LEAF . ')*+</svg[ \t\n\f\r]*+>';
 
     /**
+     * Length of the exact part of the outline, in bytes.
+     */
+    public readonly int $exactLength;
+    /**
      * Whether the outline is exact up to its end.
      */
     public private(set) bool $isExact = true;
@@ -111,6 +150,14 @@ final class MarkupOutline
      * Tags and text, with {@see MARK} in the place of what was removed.
      */
     public readonly string $markup;
+    /**
+     * Elements that the outline replaced as a whole. They change nothing around them, but the parser builds them too.
+     */
+    public private(set) string $replaced = '';
+    /**
+     * Length of the rest of the markup, after the exact part.
+     */
+    private int $restLength = 0;
     /**
      * Number of tags that were rewritten.
      */
@@ -123,7 +170,49 @@ final class MarkupOutline
      */
     public function __construct(string $html)
     {
-        $this->markup = Pattern::replace(self::TOKENS, $this->outline(...), $html);
+        // The parser drops a null character of the text, so it must not look like a mark.
+        $this->markup = Pattern::replace(self::TOKENS, $this->outline(...), strtr($html, self::MARK, '&'));
+
+        $this->exactLength = strlen($this->markup) - $this->restLength;
+    }
+
+    /**
+     * Returns whether every end tag of an element that was recognized as a whole ends an element inside of it.
+     *
+     * Any other end tag can end the element itself, and the parser reads what follows as HTML.
+     *
+     * @param string $element Element without comments and CDATA sections.
+     *
+     * @throws RuntimeException If PCRE gives up.
+     */
+    private static function isClosed(string $element): bool
+    {
+        $open = [];
+
+        // Names of the tags, after a slash if it is an end tag, without the start tags that need no end tag.
+        foreach (Pattern::all('~<\K(?:/|(?![^>]*+(?<=/)>))[^ \t\n\f\r/>]++~', $element) as $name) {
+            $name = strtolower($name);
+
+            if ($name[0] !== '/') {
+                while (in_array(end($open), self::OPTIONAL_END[$name] ?? [], true)) {
+                    array_pop($open);
+                }
+
+                $open[] = $name;
+
+                continue;
+            }
+
+            do {
+                $last = array_pop($open);
+
+                if ($last === null) {
+                    return false;
+                }
+            } while ("/{$last}" !== $name);
+        }
+
+        return true;
     }
 
     /**
@@ -134,7 +223,15 @@ final class MarkupOutline
     private function outline(array $token): string
     {
         if (isset($token['whole'])) {
+            return $this->whole("<{$token['whole']}");
+        }
+
+        if (isset($token['comment'])) {
             return self::MARK;
+        }
+
+        if (isset($token['dropped'])) {
+            return ' ';
         }
 
         if (isset($token['raw'], $token['start'])) {
@@ -143,6 +240,7 @@ final class MarkupOutline
 
         if (isset($token['opaque'])) {
             $this->isExact = false;
+            $this->restLength = strlen("<{$token['opaque']}");
 
             return "<{$token['opaque']}";
         }
@@ -160,7 +258,8 @@ final class MarkupOutline
     /**
      * Returns a start tag with the same attributes in a well-formed notation.
      *
-     * Different tags must stay different, but characters are replaced, so each tag gets a number.
+     * An ampersand takes the place of the characters that the output has to escape, too. Different tags must stay
+     * different, but characters are replaced, so each tag gets a number.
      */
     private function rewrite(string $name, string $rest): string
     {
@@ -168,11 +267,31 @@ final class MarkupOutline
             '~[ \t\n\f\r/]*+(?:([^ \t\n\f\r/>][^ \t\n\f\r/>=]*+)(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
             . '("[^"]*+"|\'[^\']*+\'|[^ \t\n\f\r>"\'][^ \t\n\f\r>]*+)?+)?+|>)~',
             static fn(array $attribute): string => isset($attribute[1])
-                ? ' ' . strtr($attribute[1], '"\'<=', '____') . '="' . strtr($attribute[2] ?? '', '"\'<>', '____') . '"'
+                ? ' ' . strtr($attribute[1], '"\'<=', '____') . '="' . strtr($attribute[2] ?? '', '"\'<>', '&_&&') . '"'
                 : '',
             $rest,
         );
 
         return '<' . strtr($name, '"\'<=', '____') . $attributes . ' number=' . ++$this->rewritten . '>';
+    }
+
+    /**
+     * Returns what the outline keeps of an element that was recognized as a whole.
+     */
+    private function whole(string $element): string
+    {
+        $element = Pattern::replace(
+            '~' . self::CDATA . '|<!--.*?--!?>~s',
+            static fn(array $token): string => str_starts_with($token[0] ?? '', '<!--') ? self::MARK : '_',
+            $element,
+        );
+
+        if (!self::isClosed($element)) {
+            return $element;
+        }
+
+        $this->replaced .= $element;
+
+        return self::MARK;
     }
 }

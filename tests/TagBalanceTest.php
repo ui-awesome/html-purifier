@@ -71,7 +71,7 @@ final class TagBalanceTest extends TestCase
 
     public function testMeasuresTagUpToItsMaximumLength(): void
     {
-        $tag = static fn(int $length): string => '<template><b "' . str_repeat('x', $length - 3) . '>';
+        $tag = static fn(int $length): string => '<select><p><b "' . str_repeat('x', $length - 3) . '>';
 
         self::assertSame(
             0,

@@ -33,6 +33,10 @@ final class PurifierMediaProvider
                 '<img src="a.png" loading="lazy" decoding="async" fetchpriority="high" crossorigin>',
                 '<img src="a.png" loading="lazy" decoding="async">',
             ],
+            'image with a density that starts with a period' => [
+                '<img srcset="small.png .5x" alt="">',
+                '<img srcset="small.png .5x" alt="">',
+            ],
             'image with an error handler' => [
                 '<img src="javascript:x()" onerror="x()" alt="a">',
                 '<img alt="a">',
@@ -120,12 +124,41 @@ final class PurifierMediaProvider
                     ],
                 ],
             ],
-            'descriptors that are not valid' => [
-                'a.png 0w, b.png 1h, c.png -1x, d.png 1X, e.png 1x 2x, f.png x, g.png 1.x, h.png 01w, i.png w1w'
-                . ', j.png 1x1, k.png 1.5x',
+            'densities' => [
+                'a.png .5x, b.png 1e0x, c.png 1.5E-2x, d.png .5e+1x, e.png 0x, f.png 01.50x',
                 [
                     [
-                        'k.png',
+                        'a.png',
+                        '.5x',
+                    ],
+                    [
+                        'b.png',
+                        '1e0x',
+                    ],
+                    [
+                        'c.png',
+                        '1.5E-2x',
+                    ],
+                    [
+                        'd.png',
+                        '.5e+1x',
+                    ],
+                    [
+                        'e.png',
+                        '0x',
+                    ],
+                    [
+                        'f.png',
+                        '01.50x',
+                    ],
+                ],
+            ],
+            'densities that are not valid' => [
+                'a.png -1x, b.png 1X, c.png 1x 2x, d.png x, e.png 1.x, f.png 1x1, g.png +1x, h.png .x, i.png 1ex'
+                . ', j.png 1e1.5x, k.png e1x, l.png 1.5.5x, m.png -.5x, n.png x1x, o.png 1.5x',
+                [
+                    [
+                        'o.png',
                         '1.5x',
                     ],
                 ],
@@ -179,6 +212,29 @@ final class PurifierMediaProvider
                     [
                         'https://a.example/b.png',
                         '2000w',
+                    ],
+                ],
+            ],
+            'widths that are not valid' => [
+                'a.png 0w, b.png 00w, c.png 1h, d.png 1.5w, e.png 1e1w, f.png -1w, g.png w1w, h.png 1w1, i.png w'
+                . ', j.png 1W, k.png 2w',
+                [
+                    [
+                        'k.png',
+                        '2w',
+                    ],
+                ],
+            ],
+            'widths with leading zeros' => [
+                'a.png 01w, b.png 0010w',
+                [
+                    [
+                        'a.png',
+                        '01w',
+                    ],
+                    [
+                        'b.png',
+                        '0010w',
                     ],
                 ],
             ],

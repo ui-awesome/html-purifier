@@ -19,7 +19,7 @@ final class MarkupOutlineProvider
         return [
             'bogus comments' => [
                 'a<!b>c<?d>e</ f>g</>h<![CDATA[<b>]]>i',
-                'a#c#e#g#h#]]>i',
+                'a#c#e#g h#]]>i',
             ],
             'bogus comment that never closes' => [
                 'a<!b',
@@ -41,6 +41,10 @@ final class MarkupOutlineProvider
                 'a<!--<b>--',
                 'a#',
             ],
+            'doctype and end tag without a name' => [
+                '<!DOCTYPE html "a">b</>c<!doctype',
+                ' b c ',
+            ],
             'end tag with attributes' => [
                 '</b a=">"></B "x>',
                 '</b></B>',
@@ -49,6 +53,10 @@ final class MarkupOutlineProvider
                 'a<math display="block"><semantics><mrow><mi>x</mi><!-- - --><mo class="a">=</mo></mrow>'
                 . '<annotation encoding="tex">x</annotation></semantics></math >b',
                 'a#b',
+            ],
+            'null characters' => [
+                "a\0b<i\0>\0",
+                'a&b<i&>&',
             ],
             'raw text' => [
                 '<script src=a>if (a<b && "<p x>") {}</script><style>a>b{}</STYLE ><title><b></title><textarea></b></textarea>'
@@ -77,11 +85,40 @@ final class MarkupOutlineProvider
                 'a<select name="a"><optgroup label=b><option value="1" selected>c</option><option>d</optgroup></select>e',
                 'a#e',
             ],
+            'select whose end tag ends no option' => [
+                'a<select><option>b</option></option></select>',
+                'a<select><option>b</option></option></select>',
+            ],
+            'select whose options end each other' => [
+                '<select><optgroup><option>a<option>b<optgroup><option>c</optgroup></select><select><option>a<option>b'
+                . '</option></option></select>',
+                '#<select><option>a<option>b</option></option></select>',
+            ],
+            'select whose groups end each other' => [
+                '<select><optgroup><optgroup></optgroup></optgroup></select>',
+                '<select><optgroup><optgroup></optgroup></optgroup></select>',
+            ],
             'signs that start no tag' => ['a < b <1 <', 'a < b <1 <'],
             'svg' => [
                 'a<svg width="1"><!-- - --><title>b</title><g><path d="M0 0"/><feBlend/></g><style><![CDATA[a>b]]]></style>'
                 . '</svg>c',
                 'a#c',
+            ],
+            'svg in another letter case' => [
+                '<SVG><G><path></g></Svg>a',
+                '#a',
+            ],
+            'svg that ends itself' => [
+                '<svg /><style><![CDATA[a>b]]></style><!--c--></svg>',
+                '<svg /><style>_</style>#</svg>',
+            ],
+            'svg whose end tag ends the element around it' => [
+                '<g><svg></g><path/></svg><a><svg><g></g></a/></svg>',
+                '<g><svg></g><path/></svg><a><svg><g></g></a/></svg>',
+            ],
+            'svg whose end tag ends more than one element' => [
+                '<svg><g><a><path></g></svg>',
+                '#',
             ],
             'tags that are well formed' => [
                 "<p class=\"a b\" id='c' x=y/z checked / ><br/></p >",
@@ -89,7 +126,7 @@ final class MarkupOutlineProvider
             ],
             'tags with markup in quotes' => [
                 '<p title="a > <b>" id=\'"\'>c</p>',
-                '<p title="_a _ _b__" id="___" number=1>c</p>',
+                '<p title="&a & &b&&" id="_&_" number=1>c</p>',
             ],
             'tags with odd attributes' => [
                 "<p a\"b=c'd \"<e =f x= y=z / >",
@@ -98,6 +135,10 @@ final class MarkupOutlineProvider
             'tags with odd names and values' => [
                 "<b'c=d><I x=><u =g/h>",
                 '<b_c_d number=1><I x="" number=2><u _g="" h="" number=3>',
+            ],
+            'template' => [
+                '<TEMPLATE a="b"><!-- </template><col> --><tr><style>a>b</template></style></x></Template><!--c--><col>',
+                '<TEMPLATE a="b">#<tr><style number=1></style></x></Template>#<col>',
             ],
             'unfinished tag' => [
                 'a<b c',
@@ -144,6 +185,10 @@ final class MarkupOutlineProvider
                 '<svg><foreignObject><p>a</p></foreignObject></svg>',
                 '<svg><foreignObject><p>a</p></foreignObject></svg>',
             ],
+            'svg with a tag in a cdata section' => [
+                '<svg><style><![CDATA[<b>]]></style></svg>',
+                '<svg><style><![CDATA[<b>]]></style></svg>',
+            ],
             'svg with markup in its style' => [
                 '<svg><style><b></style></svg>',
                 '<svg><style><b></style></svg>',
@@ -154,7 +199,48 @@ final class MarkupOutlineProvider
             ],
             'template' => [
                 '<p title=">"><template><p title=">">',
-                '<p title="___" number=1><template><p title=">">',
+                '<p title="&&&" number=1><template><p title=">">',
+            ],
+            'template with a column' => [
+                '<!--a--><template><i></i><col></template><!--b-->',
+                '#<template><i></i><col></template><!--b-->',
+            ],
+            'template with a column after its raw text' => [
+                '<template><title></template></title><col></template><!--b-->',
+                '<template><title></template></title><col></template><!--b-->',
+            ],
+            'template with a script that has a comment' => [
+                '<template><script><!--</script></template><!--b-->',
+                '<template><script><!--</script></template><!--b-->',
+            ],
+            'template with a template' => [
+                '<template><template></template><col></template><!--b-->',
+                '<template><template></template><col></template><!--b-->',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function replaced(): array
+    {
+        return [
+            'comments and cdata sections' => [
+                '<svg><!--<b>--><style><![CDATA[a>b]]]></style><!-- - --!></svg>',
+                '<svg>#<style>_</style>#</svg>',
+            ],
+            'element that is not closed' => [
+                '<g><svg></g></svg>',
+                '',
+            ],
+            'nothing' => [
+                '<b>a</b><!--c--><title>d</title>',
+                '',
+            ],
+            'several elements' => [
+                'a<svg><path d="M0 0"/></svg>b<math><mi>x</mi></math><select><option a>c</select>',
+                '<svg><path d="M0 0"/></svg><math><mi>x</mi></math><select><option a>c</select>',
             ],
         ];
     }

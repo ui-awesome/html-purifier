@@ -13,6 +13,7 @@ use function fclose;
 use function file_put_contents;
 use function getenv;
 use function html_entity_decode;
+use function implode;
 use function is_array;
 use function is_executable;
 use function is_int;
@@ -23,6 +24,7 @@ use function json_encode;
 use function preg_match;
 use function proc_close;
 use function proc_open;
+use function rawurlencode;
 use function stream_get_contents;
 use function strtr;
 
@@ -194,7 +196,7 @@ final class Browser
             $command[] = '--no-sandbox';
         }
 
-        $command[] = "file://{$page}";
+        $command[] = 'file://' . implode('/', array_map(rawurlencode(...), explode('/', $page)));
 
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 

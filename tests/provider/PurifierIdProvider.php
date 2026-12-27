@@ -55,6 +55,33 @@ final class PurifierIdProvider
                 '<a href=" #c">c</a><a href="/d#c">d</a>',
                 '<a href="https://a.example/b#u-c">c</a><a href="https://a.example/d#c">d</a>',
             ],
+            'fragment links with control characters' => [
+                $prefixed,
+                '<a href="#f&#9;oo">a</a><a href="&#1; &#13;#&#10;b&#13; &#31;">b</a><a href="&#9;/d#&#9;c">c</a>',
+                '<a href="#u-foo">a</a><a href="#u-b">b</a><a href="/d#c">c</a>',
+            ],
+            'fragment links with control characters and a base url' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withIds('u-')
+                    ->withUrl(new Url()->withBase('https://a.example/b')),
+                '<a href="#f&#9;oo">go</a><p id="foo">target</p>',
+                '<a href="https://a.example/b#u-foo">go</a><p id="u-foo">target</p>',
+            ],
+            'id of a frame that is removed' => [
+                static fn(Policy $policy): Policy => $policy->withIframes('a.example')->withIds(),
+                '<iframe id="x"></iframe><p id="x">a</p><iframe src="https://a.example/" id="y"></iframe><p id="y">b</p>',
+                '<p id="x">a</p><iframe src="https://a.example/" id="y"></iframe><p>b</p>',
+            ],
+            'id of a frame that is removed and repeated' => [
+                static fn(Policy $policy): Policy => $policy->withIframes('a.example')->withIds(),
+                '<p id="x">a</p><iframe id="x"></iframe><p id="x">b</p><iframe></iframe>',
+                '<p id="x">a</p><p>b</p>',
+            ],
+            'id of an element beyond the depth' => [
+                static fn(Policy $policy): Policy => $policy->withIds()->withMaxDepth(1),
+                '<p><b id="x">a</b></p><p id="x">b</p>',
+                '<p></p><p id="x">b</p>',
+            ],
             'image map' => [
                 $prefixed,
                 '<img src="m.gif" usemap="#Map"><map name="Map"><area shape="poly" coords="224,2,235,2,250,10"'

@@ -8,25 +8,27 @@ use RuntimeException;
 use uiawesome\htmlpurifier\exception\Message;
 
 use function array_flip;
-use function array_keys;
-use function array_map;
 use function array_pop;
-use function implode;
+use function count;
+use function end;
+use function explode;
 use function in_array;
 use function intdiv;
 use function max;
+use function str_starts_with;
 use function strlen;
 use function strtolower;
-use function substr_count;
 use function trim;
 
 /**
- * Matches the start and end tags of a {@see MarkupOutline}, and measures what the unmatched ones cost a parser.
+ * Matches the start and end tags of a {@see MarkupOutline}, and measures what they can make a parser copy.
  *
- * A matched element leaves the parser as it found it, so its content no longer matters. Every other tag is assumed to
- * have the worst effect that the parsing algorithm gives it. Outside the exact part of the outline, a tag can be hidden
- * from the parser by a comment or a quote, so only elements that hold nothing but matched elements and text are
- * matched.
+ * A matched element is no longer open, so it adds nothing to the work for the tags after it. The parser can have ended
+ * it before its end tag, because a start tag inside of it can end an element around it. So each formatting element is
+ * assumed to be opened again as often as its content allows, and each end tag to be ignored. Every tag without a match
+ * is assumed to have the worst effect that the parsing algorithm gives it. Outside the exact part of the outline, a tag
+ * can be hidden from the parser by a comment or a quote, so only elements that hold nothing but matched elements and
+ * text are matched.
  *
  * @see https://html.spec.whatwg.org/multipage/parsing.html#tree-construction
  */
@@ -35,15 +37,23 @@ final class TagBalance
     /**
      * Memory of an attribute that the parser copies, in bytes.
      */
-    private const int ATTRIBUTE_BYTES = 250;
+    private const int ATTRIBUTE_BYTES = 450;
     /**
      * Level from which the part of a table holds content.
      */
     private const int CELL_LEVEL = 3;
     /**
+     * Memory of a character of a tag that the parser copies, in bytes.
+     */
+    private const int CHARACTER_BYTES = 5;
+    /**
      * Memory of an element that the parser copies, in bytes.
      */
     private const int ELEMENT_BYTES = 350;
+    /**
+     * Additional memory of a character that is longer in the output than in the tag, in bytes.
+     */
+    private const int ESCAPE_BYTES = 11;
     /**
      * Elements that the parser opens again in the next block when they were left open.
      */
@@ -63,9 +73,9 @@ final class TagBalance
         'u',
     ];
     /**
-     * Tags that the parser ignores in the body, so that the text around them becomes one node.
+     * Start tags that the parser ignores in the body, so that the text around them becomes one node.
      */
-    private const array IGNORED = ['body', 'frame', 'frameset', 'head', 'html'];
+    private const array IGNORED = ['body', 'frame', 'head', 'html'];
     /**
      * Elements that do not interrupt the formatting elements around them.
      */
@@ -149,6 +159,24 @@ final class TagBalance
         ],
     ];
     /**
+     * Comments, end tags of `p` and start tags that the parser ignores or adds somewhere else as long as it is not in the
+     * body. They do not start the body either.
+     */
+    private const array OUTSIDE_BODY = [
+        '!--',
+        '/p',
+        'base',
+        'basefont',
+        'bgsound',
+        'link',
+        'meta',
+        'noframes',
+        'script',
+        'style',
+        'template',
+        'title',
+    ];
+    /**
      * Table and its parts by level: a part ends the open parts of the same or a deeper level.
      */
     private const array TABLE_LEVELS = [
@@ -163,6 +191,10 @@ final class TagBalance
         'thead' => 1,
         'tr' => 2,
     ];
+    /**
+     * Start tags that the parser drops in some places, such as a form in a form, or an image with this name in a table.
+     */
+    private const array UNSURE = [...self::IGNORED, 'form', 'frameset', 'image', 'noscript'];
     /**
      * Elements without an end tag, also inside SVG and MathML.
      */
@@ -188,9 +220,23 @@ final class TagBalance
     ];
 
     /**
+     * Memory for the copies of links, and of the formatting elements that were matched, in bytes.
+     */
+    private int $copied = 0;
+    /**
      * Number of open elements, without the ones that cannot hold another one of their kind.
      */
     private int $depth = 0;
+    /**
+     * Elements that the parser opens again, as keys.
+     *
+     * @phpstan-var array<string, int>
+     */
+    private readonly array $formatting;
+    /**
+     * Offset up to which a tag that is not well formed could hide other tags from the parser.
+     */
+    private int $hiddenUntil = 0;
     /**
      * Elements that do not interrupt the formatting elements around them, as keys.
      *
@@ -202,15 +248,25 @@ final class TagBalance
      */
     private int $interruptions = 0;
     /**
-     * Start tags of formatting elements and links that are not well formed.
-     *
-     * @phpstan-var list<OpenTag>
+     * Whether the body could still have to start, also after its end tag.
      */
-    private array $malformed = [];
+    private bool $isOutsideBody = true;
+    /**
+     * Memory for a copy of the largest open link, in bytes.
+     */
+    private int $linkBytes = 0;
+    /**
+     * Memory for the text that ended before a new node, in bytes.
+     */
+    private int $merged = 0;
     /**
      * Number of open elements that the parser walks through, added up over all tags.
      */
     private int $nesting = 0;
+    /**
+     * Offset of the current tag or text in the outline.
+     */
+    private int $offset = 0;
     /**
      * Start tags around the innermost open one, from the outermost inwards.
      *
@@ -218,9 +274,19 @@ final class TagBalance
      */
     private array $outer = [];
     /**
+     * Number of open templates.
+     */
+    private int $templates = 0;
+    /**
      * Innermost start tag without an end tag. The first one stands for the markup as a whole.
      */
     private OpenTag $top;
+    /**
+     * Start tags that the parser can drop, as keys.
+     *
+     * @phpstan-var array<string, int>
+     */
+    private readonly array $unsure;
     /**
      * Elements without an end tag, as keys.
      *
@@ -235,15 +301,20 @@ final class TagBalance
      */
     public function __construct(private readonly MarkupOutline $outline)
     {
+        $this->formatting = array_flip(self::FORMATTING);
+
         $this->inline = array_flip(self::INLINE);
 
         $this->top = new OpenTag('', '', $this->interruptions);
 
+        $this->unsure = array_flip(self::UNSURE);
+
         $this->void = array_flip($outline->isExact ? self::VOID_IN_HTML : self::VOID);
 
         Pattern::replace(
-            '~(?<text>[^<]++)|<(?:(?<slash>/?)(?<name>' . MarkupOutline::NAME . ')' . MarkupOutline::ATTRIBUTES
-            . '|(?<malformed>/?[a-z][^ \t\n\f\r/>]*+)(?=(?<rest>.{0,' . self::MAX_TAG . '}))|(?<comment>[!?/]))?+~is',
+            '~(?<text>(?:[^<]++|<(?![a-z/!?]))++)|<(?:(?<slash>/?)(?<name>' . MarkupOutline::NAME . ')' . MarkupOutline::ATTRIBUTES
+            . '|(?<malformed>/?[a-z][^ \t\n\f\r/>]*+)(?=(?<rest>.{0,' . self::MAX_TAG . '}))'
+            . '|(?<comment>!(?!doctype)|\?|/(?!>)))?+~is',
             function (array $token): string {
                 match (true) {
                     isset($token['name'], $token[0]) => ($token['slash'] ?? '') === '/'
@@ -253,10 +324,12 @@ final class TagBalance
                         strtolower($token['malformed']),
                         $token['rest'] ?? '',
                     ),
-                    isset($token['comment']) => $this->leave(MarkupOutline::MARK),
-                    // A sign that starts no tag is text.
+                    isset($token['comment']) => $this->comment(),
+                    // The parser drops an end tag without a name, and a doctype.
                     default => $this->text($token['text'] ?? '_'),
                 };
+
+                $this->offset += strlen($token[0] ?? '');
 
                 return '';
             },
@@ -267,36 +340,22 @@ final class TagBalance
     /**
      * Returns the memory for the formatting elements that the parser opens again, in bytes.
      *
-     * The parser keeps up to three elements with the same name and attributes, and one link.
+     * The parser keeps up to three open elements with the same name and attributes, and one link, which is assumed to be
+     * the largest open one.
      *
      * @throws RuntimeException If PCRE gives up.
      */
     public function copiedBytes(): int
     {
-        $bytes = 0;
-        $link = 0;
+        $bytes = $this->copied;
         $copies = [];
 
-        foreach ([...$this->outer, $this->top, ...$this->malformed] as $open) {
-            if ($open->name !== 'a' && !in_array($open->name, self::FORMATTING, true)) {
-                continue;
-            }
-
-            // The name of the tag matches as well.
-            $attributes = Pattern::count('~' . MarkupOutline::ANY_ATTRIBUTE . '~', $open->tag) - 1;
-
-            $size = self::ELEMENT_BYTES + self::ATTRIBUTE_BYTES * $attributes + 3 * strlen($open->tag);
-            $total = $size * ($this->interruptions - $open->interruptions);
-
-            if ($open->name === 'a') {
-                $link = max($link, $total);
-            } else {
-                $copies[$open->tag] = ($copies[$open->tag] ?? 0) + 1;
-                $bytes += $copies[$open->tag] > 3 ? 0 : $total;
-            }
+        foreach ([...$this->outer, $this->top] as $open) {
+            $copies[$open->tag] = ($copies[$open->tag] ?? 0) + 1;
+            $bytes += $copies[$open->tag] > 3 ? 0 : $this->copies($open);
         }
 
-        return $bytes + $link;
+        return $bytes;
     }
 
     /**
@@ -304,38 +363,29 @@ final class TagBalance
      *
      * The parser copies the node each time that it cannot grow in place. This happens to the text around ignored tags,
      * and to the text of a table that is not in a cell, which moves in front of the table.
-     *
-     * @throws RuntimeException If PCRE gives up.
      */
     public function mergedBytes(): int
     {
-        $rest = implode(
-            '',
-            array_map(static fn(OpenTag $open): string => $open->tag . $open->content, [...$this->outer, $this->top]),
-        );
+        $regions = ['table', 'template', ...($this->outline->isExact ? [] : ['frameset', 'select'])];
 
-        $end = MarkupOutline::END;
+        $bytes = $this->merged;
+        $isRegion = false;
+        $length = 0;
+        $tags = 0;
 
-        $ignored = implode('|', ['form', ...self::IGNORED, ...array_keys(self::TABLE_LEVELS)]);
+        foreach ([...$this->outer, $this->top] as $open) {
+            $bytes += self::merge($open->textTags, $open->textLength);
 
-        $regions = $this->outline->isExact ? 'table' : 'frameset|select|table|template';
+            // Everything from the first element that moves or ignores its content.
+            $isRegion = $isRegion || in_array($open->name, $regions, true);
 
-        $bytes = 0;
-
-        // Text between ignored tags, and everything from the first element that moves or ignores its content.
-        foreach (
-            [
-                ...Pattern::all(
-                    "~(?:[^<\\0]++|</?(?!table{$end})(?:{$ignored}){$end}[^>]*+>|</(?!(?:br|p){$end})[a-z][^>]*+>)++~i",
-                    $rest,
-                ),
-                ...Pattern::all("~<(?:{$regions}){$end}.*+~is", $rest),
-            ] as $run
-        ) {
-            $bytes += intdiv((substr_count($run, '<') + substr_count($run, MarkupOutline::MARK)) * strlen($run), 5);
+            if ($isRegion) {
+                $length += strlen($open->tag) + $open->length;
+                $tags += 1 + $open->tags;
+            }
         }
 
-        return $bytes;
+        return $bytes + self::merge($tags, $length);
     }
 
     /**
@@ -345,8 +395,9 @@ final class TagBalance
     {
         $tag = $this->pop();
 
-        $this->top->content .= $tag->tag . $tag->content;
         $this->top->isBroken = $this->top->isBroken || $tag->isBroken;
+        $this->top->length += strlen($tag->tag) + $tag->length;
+        $this->top->tags += 1 + $tag->tags;
     }
 
     /**
@@ -362,11 +413,72 @@ final class TagBalance
     }
 
     /**
+     * Returns whether a tag surely adds a node next to the text before it.
+     *
+     * @param string $name Lowercase name of a start tag, a name after a slash for an end tag that adds an element, or
+     * `!--` for a comment.
+     */
+    private function addsNode(string $name): bool
+    {
+        return match (true) {
+            // The exact part has no other tag of this kind left, except in a table.
+            $name !== 'table' && isset(self::TABLE_LEVELS[$name]) => $this->outline->isExact,
+            isset($this->unsure[$name]) => false,
+            // A template ignores end tags until it has another element.
+            $this->templates > 0 && $name[0] === '/' => false,
+            $this->isBetweenCells(), $this->offset < $this->hiddenUntil => false,
+            default => !$this->isOutsideBody
+                || ($this->outline->isExact && !in_array($name, self::OUTSIDE_BODY, true)),
+        };
+    }
+
+    /**
+     * Passes a comment, which could be the start of one that hides the tags after it.
+     */
+    private function comment(): void
+    {
+        $this->pass(MarkupOutline::MARK, $this->addsNode('!--'));
+        $this->leave(MarkupOutline::MARK);
+    }
+
+    /**
+     * Returns the memory for the copies of a formatting element since its start tag, in bytes.
+     *
+     * @throws RuntimeException If PCRE gives up.
+     */
+    private function copies(OpenTag $open): int
+    {
+        return isset($this->formatting[$open->name])
+            ? self::copyBytes($open->tag) * ($this->interruptions - $open->interruptions)
+            : 0;
+    }
+
+    /**
+     * Returns the memory for a copy of an element, in bytes.
+     *
+     * @throws RuntimeException If PCRE gives up.
+     */
+    private static function copyBytes(string $tag): int
+    {
+        // The name of the tag matches as well.
+        $attributes = Pattern::count('~' . MarkupOutline::ANY_ATTRIBUTE . '~', $tag) - 1;
+        // Characters that are longer in the output, such as a quote, and bytes that could be invalid.
+        $escaped = Pattern::count('~["&<>\x80-\xFF]~', $tag);
+
+        return self::ELEMENT_BYTES
+            + self::ATTRIBUTE_BYTES * $attributes
+            + self::CHARACTER_BYTES * strlen($tag)
+            + self::ESCAPE_BYTES * $escaped;
+    }
+
+    /**
      * Matches an end tag with the innermost open tag.
      */
     private function end(string $name, string $tag): void
     {
         $this->walk();
+
+        $this->isOutsideBody = $this->isOutsideBody || in_array($name, ['body', 'head', 'html'], true);
 
         if ($this->outline->isExact && $this->endOptional($name, $tag)) {
             return;
@@ -376,15 +488,18 @@ final class TagBalance
             $this->top->name === $name
             && !$this->top->isBroken
             // Without its table, a part is ignored and its text joins the text around it.
-            && ($this->outline->isExact || !isset(self::TABLE_LEVELS[$name]))
+            && ($this->outline->isExact || ($name !== 'frameset' && !isset(self::TABLE_LEVELS[$name])))
         ) {
-            $this->pop();
-            $this->top->content .= MarkupOutline::MARK;
-        } else {
-            ++$this->interruptions;
+            $this->copied += $this->copies($this->pop());
 
+            $this->hold(MarkupOutline::MARK);
+        } else {
+            $this->interrupt();
             $this->leave($tag);
         }
+
+        // These end tags add an element if there is none to end.
+        $this->pass($tag, in_array($name, ['br', 'p'], true) && $this->addsNode("/{$name}"));
     }
 
     /**
@@ -396,8 +511,14 @@ final class TagBalance
     {
         $this->absorbAll(self::OPTIONAL_END_IN[$name] ?? ['p']);
 
+        if ($name === 'form' && $this->isBetweenCells()) {
+            $this->pass($tag, false);
+
+            return true;
+        }
+
         if ($this->tableLevel() === null || !isset(self::TABLE_LEVELS[$name])) {
-            return $name === 'form' && $this->isBetweenCells();
+            return false;
         }
 
         while ($this->tableLevel() > self::TABLE_LEVELS[$name]) {
@@ -408,38 +529,71 @@ final class TagBalance
             return false;
         }
 
-        $this->top->content .= $tag;
+        $this->hold($tag);
 
         if ($this->top->name === $name) {
             $this->absorb();
         }
 
+        $this->pass($tag, false);
+
         return true;
     }
 
     /**
-     * Returns `1` if a tag can make the parser open formatting elements again, `0` otherwise.
+     * Adds a tag to the content of the innermost open tag.
+     *
+     * @param string $tag Tag, or {@see MarkupOutline::MARK} for an element that was closed.
      */
-    private function interrupts(string $name): int
+    private function hold(string $tag): void
     {
-        // A link ends the link before it, and so does `nobr`.
-        return $name === 'a' || $name === 'nobr' || !isset($this->inline[$name]) ? 1 : 0;
+        $this->top->length += strlen($tag);
+
+        ++$this->top->tags;
     }
 
     /**
-     * Returns whether the innermost open tag is a table, or a part of one that holds no text.
+     * Assumes that the parser opens formatting elements again.
+     */
+    private function interrupt(): void
+    {
+        ++$this->interruptions;
+
+        $this->copied += $this->linkBytes;
+    }
+
+    /**
+     * Returns whether a start tag can make the parser open formatting elements again.
+     */
+    private function interrupts(string $name): bool
+    {
+        // A link ends the link before it, and so does `nobr`.
+        return $name === 'a' || $name === 'nobr' || !isset($this->inline[$name]);
+    }
+
+    /**
+     * Returns whether the innermost open tag is surely a table, or a part of one that holds no text.
      */
     private function isBetweenCells(): bool
     {
-        return ($this->tableLevel() ?? self::CELL_LEVEL) < self::CELL_LEVEL;
+        return $this->outline->isExact && ($this->tableLevel() ?? self::CELL_LEVEL) < self::CELL_LEVEL;
+    }
+
+    /**
+     * Returns whether the parser surely reads the current tag or text: it is in the exact part of the outline, or ends it.
+     */
+    private function isSure(): bool
+    {
+        return $this->offset <= $this->outline->exactLength;
     }
 
     /**
      * Keeps something in the innermost open tag that prevents its match.
      */
-    private function leave(string $markup): void
+    private function leave(string $tag): void
     {
-        $this->top->content .= $markup;
+        $this->hold($tag);
+
         $this->top->isBroken = true;
     }
 
@@ -455,17 +609,39 @@ final class TagBalance
     {
         $this->walk();
 
-        $this->interruptions += $this->interrupts($name);
-        $this->depth += $this->nests($name);
+        if ($this->interrupts($name)) {
+            $this->interrupt();
+        }
 
-        if ($name === 'a' || in_array($name, self::FORMATTING, true)) {
-            $tag = Pattern::all('~\A' . MarkupOutline::TAG_REST . '~', $rest)[0]
-                ?? throw new RuntimeException(Message::TAG_END_OUT_OF_REACH->getMessage($name));
+        $isEnd = str_starts_with($name, '/');
 
-            $this->malformed[] = new OpenTag($name, "<{$name}{$tag}", $this->interruptions);
+        $this->pass("<{$name}>", !$isEnd && $this->addsNode($name));
+
+        $end = Pattern::all('~\A' . MarkupOutline::TAG_REST . '~', $rest)[0] ?? null;
+
+        if ($end === null && ($name === 'a' || isset($this->formatting[$name]))) {
+            throw new RuntimeException(
+                Message::TAG_END_OUT_OF_REACH->getMessage($name),
+            );
+        }
+
+        $this->hiddenUntil = $end === null
+            ? PHP_INT_MAX
+            : max($this->hiddenUntil, $this->offset + strlen("<{$name}{$end}"));
+
+        if (!$isEnd) {
+            $this->open($name, "<{$name}{$end}");
         }
 
         $this->leave("<{$name}>");
+    }
+
+    /**
+     * Returns the memory for the copies of a text that grows around tags, in bytes.
+     */
+    private static function merge(int $tags, int $length): int
+    {
+        return intdiv($tags * $length, 5);
     }
 
     /**
@@ -480,14 +656,68 @@ final class TagBalance
     }
 
     /**
+     * Makes a start tag the innermost open one.
+     */
+    private function open(string $name, string $tag): void
+    {
+        $open = new OpenTag($name, $tag, $this->interruptions);
+
+        $open->linkBytes = $this->linkBytes;
+
+        if ($name === 'a') {
+            $this->linkBytes = max($this->linkBytes, self::copyBytes($tag));
+        }
+
+        // The text before goes on in the element if the parser ignores the tag, and behind it if it adds it elsewhere.
+        $open->textLength = $this->top->textLength;
+        $open->textTags = $this->top->textTags;
+
+        $this->outer[] = $this->top;
+
+        $this->top = $open;
+
+        $this->depth += $this->nests($name);
+        $this->templates += $name === 'template' ? 1 : 0;
+    }
+
+    /**
+     * Ends the text before a tag that adds a node, or adds the tag to the text if the parser could ignore it.
+     */
+    private function pass(string $tag, bool $addsNode): void
+    {
+        if (!$addsNode) {
+            $this->top->textLength += strlen($tag);
+
+            ++$this->top->textTags;
+
+            return;
+        }
+
+        $this->merged += self::merge($this->top->textTags, $this->top->textLength);
+
+        $this->top->textLength = 0;
+        $this->top->textTags = 0;
+    }
+
+    /**
      * Removes the innermost open tag and returns it.
+     *
+     * The text after it can become one node with the text before the element, or with its last text if the parser ended
+     * the element before.
      */
     private function pop(): OpenTag
     {
         $tag = $this->top;
 
         $this->depth -= $this->nests($tag->name);
+
+        $this->linkBytes = $tag->linkBytes;
+        $this->templates -= $tag->name === 'template' ? 1 : 0;
+
         $this->top = array_pop($this->outer) ?? $tag;
+
+        $this->top->textLength = max($this->top->textLength, $tag->textLength);
+        $this->top->textTags = max($this->top->textTags, $tag->textTags);
 
         return $tag;
     }
@@ -498,18 +728,30 @@ final class TagBalance
     private function start(string $name, string $tag): void
     {
         $this->walk();
-        $this->interruptions += $this->interrupts($name);
+
+        if ($this->interrupts($name)) {
+            $this->interrupt();
+        }
+
+        $this->isOutsideBody = $this->isOutsideBody && !$this->startsBody($name);
 
         if (in_array($name, self::IGNORED, true)) {
+            $this->pass($tag, false);
             $this->leave($tag);
-        } elseif (isset($this->void[$name])) {
-            $this->top->content .= MarkupOutline::MARK;
-        } elseif (!$this->outline->isExact || !$this->startOptional($name, $tag)) {
-            $this->outer[] = $this->top;
 
-            $this->top = new OpenTag($name, $tag, $this->interruptions);
+            return;
+        }
 
-            $this->depth += $this->nests($name);
+        if ($this->outline->isExact && $this->startOptional($name, $tag)) {
+            return;
+        }
+
+        $this->pass($tag, $this->addsNode($name));
+
+        if (isset($this->void[$name])) {
+            $this->hold(MarkupOutline::MARK);
+        } else {
+            $this->open($name, $tag);
         }
     }
 
@@ -523,16 +765,25 @@ final class TagBalance
         $this->absorbAll(self::OPTIONAL_END[$name] ?? []);
 
         if ($name === 'form' && $this->isBetweenCells()) {
-            $this->top->content .= MarkupOutline::MARK;
+            $this->pass($tag, false);
+            $this->hold(MarkupOutline::MARK);
 
             return true;
         }
 
-        if ($name === 'table' || !isset(self::TABLE_LEVELS[$name])) {
+        if (!isset(self::TABLE_LEVELS[$name])) {
+            return false;
+        }
+
+        if ($name === 'table') {
+            // A table ends the table around it, unless it is in a cell.
+            $this->top->isBroken = $this->top->isBroken || $this->isBetweenCells();
+
             return false;
         }
 
         if ($this->tableLevel() === null) {
+            $this->pass($tag, false);
             $this->leave($tag);
 
             return true;
@@ -546,6 +797,23 @@ final class TagBalance
     }
 
     /**
+     * Returns whether the parser is surely in the body after a start tag.
+     */
+    private function startsBody(string $name): bool
+    {
+        return $this->isSure()
+            && $this->templates === 0
+            && (
+                $name === 'body'
+                || (
+                    !isset(self::TABLE_LEVELS[$name])
+                    && !isset($this->unsure[$name])
+                    && !in_array($name, self::OUTSIDE_BODY, true)
+                )
+            );
+    }
+
+    /**
      * Returns the level of the innermost open tag in its table, or `null` if it is not a part of a table.
      */
     private function tableLevel(): int|null
@@ -555,15 +823,37 @@ final class TagBalance
 
     /**
      * Adds text to the innermost open tag.
+     *
+     * @param string $text Text, with {@see MarkupOutline::MARK} in the place of comments and elements.
      */
     private function text(string $text): void
     {
-        $this->top->content .= $text;
+        $parts = explode(MarkupOutline::MARK, $text);
+        $marks = count($parts) - 1;
 
-        // This text moves in front of the table.
-        if ($this->isBetweenCells() && trim($text, " \t\n\f\r\0") !== '') {
-            $this->top->isBroken = true;
+        $this->top->length += strlen($text);
+        $this->top->tags += $marks;
+
+        $addsNode = $this->addsNode('!--');
+
+        if (trim($text, " \t\n\f\r\0") !== '') {
+            // This text moves in front of the table.
+            $this->top->isBroken = $this->top->isBroken || $this->isBetweenCells();
+            $this->isOutsideBody = $this->isOutsideBody && (!$this->isSure() || $this->templates > 0);
         }
+
+        if ($marks === 0 || !$addsNode) {
+            $this->top->textLength += strlen($text);
+            $this->top->textTags += $marks;
+
+            return;
+        }
+
+        $this->top->textLength += strlen($parts[0]);
+
+        $this->pass(MarkupOutline::MARK, true);
+
+        $this->top->textLength = strlen(end($parts));
     }
 
     /**

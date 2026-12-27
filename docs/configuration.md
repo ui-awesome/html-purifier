@@ -16,7 +16,7 @@ Invalid configuration throws `InvalidArgumentException` when the method is calle
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `withElements(string ...$names)`                | Allows more elements, including custom elements such as `my-widget`.                                         |
 | `withOnlyElements(string ...$names)`            | Allows the given elements only.                                                                              |
-| `withoutElements(string ...$names)`             | Removes elements. Their content stays.                                                                       |
+| `withoutElements(string ...$names)`             | Removes elements. Their content stays, except for `iframe`, `select`, `style` and `textarea`.                |
 | `withAttributes(string $element, array $rules)` | Allows attributes on an element, or on every element with `*`, each with an `AttributeType` or keyword list. |
 | `withoutAttributes(string $element, ...$names)` | Removes attributes from an element, or global attributes with `*`.                                           |
 | `withDataAttributes(string ...$names)`          | Allows the listed `data-*` attributes, or all of them without names.                                         |
@@ -58,7 +58,10 @@ type, so `href` cannot be declared as plain text.
 | `LANGUAGE`, `DATE_TIME`, `MEDIA`       | Language tags, dates and durations, media queries.                       |
 | `COORDINATES`, `SPAN`, `ROW_SPAN`      | Image map coordinates and table spans.                                   |
 | `LINK_TYPES`, `CONTROL_NAME`           | `rel` values and names of form controls.                                 |
-| A list of strings                      | One of the keywords, matched without regard to case.                     |
+| A list of strings                      | One of the keywords, compared as written and in lowercase.               |
+
+A keyword list is compared with the value as written and with its lowercase form, and the keyword that matches is
+written. Lowercase keywords therefore accept any letter case, while `['Right']` accepts `Right` only.
 
 ```php
 use uiawesome\htmlpurifier\AttributeType;

@@ -125,6 +125,11 @@ final readonly class CssSelector
      */
     private const string SEQUENCE = '(?:' . self::COMPOUND . '(?: *[>+\~] *+| ++))*+';
     /**
+     * Pseudo-class that depends on the siblings of an element, also as the argument of another one. Only a string can
+     * hold a colon that starts none.
+     */
+    private const string SIBLINGS = '~"[^"]*+"(*SKIP)(*FAIL)|:(?:has\(|nth-|(?:first|last|only)-(?:child|of-type))~';
+    /**
      * Shape of a selector that follows the optional type selector of a compound one.
      */
     private const string SIMPLE = '\.[ie]|h|b|:[if]';
@@ -356,8 +361,8 @@ final readonly class CssSelector
      * Limits a selector to the container and its descendants.
      *
      * A selector whose first element is the page root or the container starts at the container itself. It is rejected
-     * if it continues to a sibling of the container, or if it has `:has()`, `:nth-child()` or `:nth-last-child()` on
-     * the container, because those can depend on its siblings.
+     * if it continues to a sibling of the container, or if the container has a pseudo-class that depends on its
+     * siblings, such as `:has()`, `:first-child` or `:nth-of-type()`. `:empty` only depends on the content.
      *
      * @param array $compounds Combinators with the simple selectors that follow them.
      *
@@ -388,7 +393,7 @@ final readonly class CssSelector
         }
 
         return in_array($compounds[1][0] ?? '', ['+', '~'], true)
-            || preg_match('~:(?:has|nth-(?:last-)?child)\(~', implode('', $first)) === 1
+            || preg_match(self::SIBLINGS, implode('', $first)) === 1
                 ? null
                 : $compounds;
     }

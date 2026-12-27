@@ -6,8 +6,9 @@ Always store or render the returned string; never the original input.
 
 ## Restrict comments to a few elements
 
-`withOnlyElements()` replaces the default vocabulary. Elements that are not listed are unwrapped, and elements that load
-a resource disappear.
+`withOnlyElements()` replaces the default vocabulary. Elements that are not listed are unwrapped: their content stays.
+The exceptions are `iframe`, `select`, `style` and `textarea`, which are removed with their content, and elements
+without content such as `img`, which disappear.
 
 ```php
 <?php

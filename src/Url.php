@@ -306,8 +306,12 @@ final class Url
     /**
      * Returns a new instance that rejects hierarchical URLs on the given hosts.
      *
-     * Entries match as in {@see withAllowedHosts()}, on every port. A block takes precedence over the allowlist. Internationalized
-     * names are compared as written, so list both the Unicode and the punycode form.
+     * Entries match as in {@see withAllowedHosts()}, on every port. A block takes precedence over the allowlist.
+     *
+     * A blocklist of internationalized names is best effort. Names are compared as written, so list both the Unicode
+     * and the punycode form, but not even both cover every spelling: a browser reads a precomposed letter and the same
+     * letter with a combining mark as one name, and only the listed spelling is blocked. Use
+     * {@see withAllowedHosts()} where a host must be kept out reliably.
      *
      * @param array $hosts Hosts that replace the current blocklist.
      * @param UrlKind|null $kind Kind the list applies to, or `null` for both.

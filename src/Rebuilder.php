@@ -199,6 +199,8 @@ final class Rebuilder
      */
     private function addElement(Element $source, HTMLDocument $document, OutputLevel $level): array|null
     {
+        $level = $level->current();
+
         $name = $source->localName;
 
         $isBlock = isset($this->blocks[$name]);
@@ -215,7 +217,10 @@ final class Rebuilder
             return [$level, $edge];
         }
 
-        if ($level->depth === $this->policy->maxDepth) {
+        $endsAnother = in_array($name, self::NOT_NESTED, true) && $level->holds($name);
+
+        // An element that ends another one takes its place.
+        if ($level->depth === $this->policy->maxDepth && !$endsAnother) {
             return null;
         }
 
@@ -229,6 +234,9 @@ final class Rebuilder
         $attributes = $this->attributeFilter->filter($source, $name, $this->ids);
 
         if ($name === 'iframe' && !isset($attributes['src'])) {
+            // The frame is not written, so another element can have its ID.
+            unset($this->ids[$attributes['id'] ?? '']);
+
             return null;
         }
 
@@ -238,7 +246,7 @@ final class Rebuilder
         $this->read('');
         $this->addText($level);
 
-        if (in_array($name, self::NOT_NESTED, true)) {
+        if ($endsAnother) {
             $level->end($name);
         }
 

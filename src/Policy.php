@@ -11,6 +11,7 @@ use function array_fill_keys;
 use function array_filter;
 use function array_flip;
 use function array_intersect_key;
+use function array_key_exists;
 use function array_map;
 use function implode;
 use function in_array;
@@ -140,7 +141,7 @@ final class Policy
         // A `title` would make a style sheet one of the alternatives that the page offers.
         return $element === 'style'
             ? $rules
-            : $rules + $this->globalAttributes;
+            : self::mergeRules($rules, $this->globalAttributes);
     }
 
     /**
@@ -303,11 +304,8 @@ final class Policy
         }
 
         $new = clone $this;
-        $new->globalAttributes = array_filter(
-            $this->globalAttributes,
-            static fn(string $name): bool => !str_starts_with($name, 'data-'),
-            ARRAY_FILTER_USE_KEY,
-        ) + array_fill_keys($names === [] ? ['data-*'] : $names, AttributeType::TEXT);
+        $new->globalAttributes = array_fill_keys($names === [] ? ['data-*'] : $names, AttributeType::TEXT)
+            + self::mergeRules(['data-*' => null], $this->globalAttributes);
 
         return $new;
     }
@@ -564,7 +562,7 @@ final class Policy
      * @param string $element Name of an allowed element, or `*` for the global attributes. The attributes that an
      * element defines itself are not affected by `*`.
      * @param string ...$names Attribute names. The names `aria-*` and `data-*` stand for all attributes with that
-     * prefix.
+     * prefix, also the ones that were allowed by their full name.
      *
      * @throws InvalidArgumentException If the element is not allowed.
      *
@@ -640,6 +638,31 @@ final class Policy
     }
 
     /**
+     * Returns attribute rules that take precedence over other ones.
+     *
+     * A rule for all names with a prefix also takes the place of the rules for single names with it.
+     *
+     * @phpstan-param array<string, AttributeRule|null> $rules
+     * @phpstan-param array<string, AttributeRule|null> $others
+     *
+     * @phpstan-return array<string, AttributeRule|null>
+     */
+    private static function mergeRules(array $rules, array $others): array
+    {
+        foreach (['aria-', 'data-'] as $prefix) {
+            if (array_key_exists("{$prefix}*", $rules)) {
+                $others = array_filter(
+                    $others,
+                    static fn(string $name): bool => !str_starts_with($name, $prefix),
+                    ARRAY_FILTER_USE_KEY,
+                );
+            }
+        }
+
+        return $rules + $others;
+    }
+
+    /**
      * Returns the initial attributes of an element that is allowed by name.
      *
      * @throws InvalidArgumentException If the name is not valid or not available.
@@ -692,9 +715,9 @@ final class Policy
         $new = clone $this;
 
         if ($element === '*') {
-            $new->globalAttributes = $rules + $this->globalAttributes;
+            $new->globalAttributes = self::mergeRules($rules, $this->globalAttributes);
         } elseif (isset($this->elements[$element])) {
-            $new->elements[$element] = $rules + $this->elements[$element];
+            $new->elements[$element] = self::mergeRules($rules, $this->elements[$element]);
         } else {
             throw new InvalidArgumentException(
                 Message::ELEMENT_NOT_ALLOWED->getMessage($element),

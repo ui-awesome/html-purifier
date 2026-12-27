@@ -16,6 +16,7 @@ use uiawesome\htmlpurifier\Url;
 
 use function count;
 use function dirname;
+use function explode;
 use function in_array;
 use function preg_match;
 use function preg_replace;
@@ -55,7 +56,15 @@ final class CorpusTest extends TestCase
     /**
      * Attributes whose value is a URL.
      */
-    private const array URL_ATTRIBUTES = ['action', 'cite', 'formaction', 'href', 'poster', 'src', 'srcset'];
+    private const array URL_ATTRIBUTES = [
+        'action',
+        'cite',
+        'formaction',
+        'href',
+        'poster',
+        'src',
+        'srcset',
+    ];
 
     /**
      * @phpstan-var list<string>
@@ -65,6 +74,10 @@ final class CorpusTest extends TestCase
      * @phpstan-var list<array{label: string, document: bool, markup: string}>
      */
     private static array $outputs = [];
+    /**
+     * @phpstan-var array<string, Purifier>
+     */
+    private static array $purifiers = [];
 
     public static function setUpBeforeClass(): void
     {
@@ -85,7 +98,12 @@ final class CorpusTest extends TestCase
                     ->withAddedProperties(['position', 'top', 'left', 'z-index']),
             );
 
-        foreach (['default' => new Purifier(), 'everything' => new Purifier($everything)] as $name => $purifier) {
+        self::$purifiers = [
+            'default' => new Purifier(),
+            'everything' => new Purifier($everything),
+        ];
+
+        foreach (self::$purifiers as $name => $purifier) {
             foreach (self::$inputs as $index => $input) {
                 self::$outputs[] = [
                     'label' => "{$name}/fragment/{$index}",
@@ -190,12 +208,9 @@ final class CorpusTest extends TestCase
     public function testSecondPassChangesNothing(): void
     {
         $changed = [];
-        $purifier = new Purifier();
 
         foreach (self::$outputs as $output) {
-            if (!str_starts_with($output['label'], 'default/')) {
-                continue;
-            }
+            $purifier = self::$purifiers[explode('/', $output['label'])[0]] ?? self::fail('Unknown policy.');
 
             $again = $output['document']
                 ? $purifier->purifyDocument($output['markup'])

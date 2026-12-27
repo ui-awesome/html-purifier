@@ -292,9 +292,9 @@ final class TagBalanceProvider
             "<x></x></body>{$space}<!>{$space}",
             intdiv(3 * 212, 5),
         ];
-        yield 'comment before the body' => [
+        yield 'comment after the text that starts the body' => [
             "{$long}<!>{$long}<tr>{$long}",
-            intdiv(2 * 305, 5),
+            intdiv(204, 5),
         ];
         yield 'comment ends the text node' => [
             "a<x></x>{$long}<!>{$long}<tr>{$long}",

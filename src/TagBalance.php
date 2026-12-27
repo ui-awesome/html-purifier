@@ -834,13 +834,13 @@ final class TagBalance
         $this->top->length += strlen($text);
         $this->top->tags += $marks;
 
-        $addsNode = $this->addsNode('!--');
-
         if (trim($text, " \t\n\f\r\0") !== '') {
             // This text moves in front of the table.
             $this->top->isBroken = $this->top->isBroken || $this->isBetweenCells();
             $this->isOutsideBody = $this->isOutsideBody && (!$this->isSure() || $this->templates > 0);
         }
+
+        $addsNode = $this->addsNode('!--');
 
         if ($marks === 0 || !$addsNode) {
             $this->top->textLength += strlen($text);

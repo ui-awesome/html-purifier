@@ -77,6 +77,9 @@ final class ParserLoadProvider
         yield 'comment' => [
             "<!-- {$words} -->",
         ];
+        yield 'comments after a long text' => [
+            str_repeat('a', 800_000) . str_repeat('<!--x-->', 1_500) . '<b>end</b>',
+        ];
         yield 'formatting elements around blocks' => [
             '<font face="a" size="2"><b>' . str_repeat('<div><p>a</p></div>', 10_000) . '</b></font>',
         ];

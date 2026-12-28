@@ -442,6 +442,10 @@ final class TagBalanceProvider
             "{$long}<td>{$long}</td>{$long}",
             intdiv(2 * 309, 5),
         ];
+        yield 'table that ends in a table' => [
+            '<table><table></table></table>',
+            22,
+        ];
         yield 'table that is not well formed' => [
             "<x></x><select><p></p></select><table a=\">\">{$long}</table>",
             intdiv(9, 5) + intdiv(115, 5) + intdiv(3 * 135, 5),
@@ -449,6 +453,10 @@ final class TagBalanceProvider
         yield 'table with a form between its rows' => [
             "<table><form><tr><td>{$long}</td></tr></form><tr><td>{$long}</td></tr></table>",
             intdiv(6, 5) + intdiv(3 * 117, 5) + intdiv(3 * 118, 5),
+        ];
+        yield 'table with a void element' => [
+            '<table><hr>',
+            3,
         ];
         yield 'table with an element between its cells' => [
             "<table><b>{$long}</b><tr><td>{$long}</table>",
@@ -513,6 +521,10 @@ final class TagBalanceProvider
         yield 'template with an element before the body' => [
             "</head><template><div></div></template>{$space}<link>{$space}",
             intdiv(2 * 17, 5) + intdiv(4 * 234, 5),
+        ];
+        yield 'template with end tags after an element' => [
+            '<img><template><p></b></p>',
+            19,
         ];
         yield 'template with end tags of paragraphs' => [
             "a<template>{$long}</p>{$long}</p>{$long}</template>",

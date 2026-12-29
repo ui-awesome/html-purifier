@@ -7,13 +7,10 @@ namespace uiawesome\htmlpurifier\tests;
 use Closure;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\AttributeType;
 use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
 use uiawesome\htmlpurifier\tests\provider\PolicyProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
-use uiawesome\htmlpurifier\Vocabulary;
+use uiawesome\htmlpurifier\{AttributeType, Policy, Purifier, Vocabulary};
 
 use function array_diff_key;
 use function array_keys;

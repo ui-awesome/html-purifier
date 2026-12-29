@@ -6,8 +6,7 @@ namespace uiawesome\htmlpurifier\tests;
 
 use Closure;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{Policy, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PurifierLinkProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
 

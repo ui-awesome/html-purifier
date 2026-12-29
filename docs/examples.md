@@ -211,6 +211,29 @@ echo (new Purifier($policy))->purify(
 // <figure class="media" data-id="7"><oembed url="https://www.youtube.com/watch?v=abc"></oembed></figure><oembed></oembed>
 ```
 
+## Keep inline SVG icons
+
+`withSvgIcons()` hands each icon to the `ui-awesome/svg-sanitizer` package, which rebuilds it from its own allowlist;
+its class, its handler and its script are removed, and an icon with nothing left stays as an empty element.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\htmlpurifier\Policy;
+use uiawesome\htmlpurifier\Purifier;
+
+$purifier = new Purifier((new Policy())->withSvgIcons());
+
+echo $purifier->purify(
+    '<p><svg class="size-6" viewBox="0 0 24 24" width="24" height="24" onload="track()"><title>Save</title>'
+    . '<path fill="currentColor" d="M3 3h18v18H3z"/><script>track()</script></svg> Save</p>'
+    . '<svg><image href="https://example.com/p.png"/></svg>',
+);
+// <p><svg viewBox="0 0 24 24" width="24" height="24"><title>Save</title><path fill="currentColor" d="M3 3h18v18H3z"></path></svg> Save</p><svg></svg>
+```
+
 ## Purify a whole document
 
 `purifyDocument()` returns a complete document. It writes its own doctype and character set, keeps the title, and drops

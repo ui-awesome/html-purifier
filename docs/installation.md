@@ -6,8 +6,8 @@ HTML Purifier is framework-independent and requires PHP 8.4 or newer with the `d
 composer require ui-awesome/html-purifier:^0.1
 ```
 
-The package has no other runtime dependencies. No cache directory, frontend build, JavaScript assets, or service
-configuration is required.
+Its only runtime dependency is `ui-awesome/svg-sanitizer`, which Composer installs with it. No cache directory, frontend
+build, JavaScript assets, or service configuration is required.
 
 Load the application's Composer autoloader and call `Purifier::purify()`.
 

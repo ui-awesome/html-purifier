@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests;
 
 use Closure;
-use Dom\Comment;
-use Dom\HTMLDocument;
-use Dom\ProcessingInstruction;
+use Dom\{Comment, Element, HTMLDocument, ProcessingInstruction, Text};
 use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
-use uiawesome\htmlpurifier\ParserLoad;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{ParserLoad, Policy, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PurifierSecurityProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
 
@@ -31,6 +27,28 @@ use function strtolower;
 #[Group('html-purifier')]
 final class PurifierCorpusTest extends TestCase
 {
+    /**
+     * Pattern of the attributes that the elements of an icon can have.
+     */
+    private const string ICON_ATTRIBUTES = '~\A(?:aria-(?:hidden|label)|clip-rule|c[xy]|d|fill(?:-opacity|-rule)?|focusable'
+        . '|height|opacity|pathLength|points|preserveAspectRatio|r[xy]?|role|stroke(?:-[a-z]+)?|transform'
+        . '|vector-effect|version|viewBox|width|[xy][12]?)\z~';
+    /**
+     * Elements that an icon can hold.
+     */
+    private const array ICON_ELEMENTS = [
+        'circle',
+        'desc',
+        'ellipse',
+        'g',
+        'line',
+        'path',
+        'polygon',
+        'polyline',
+        'rect',
+        'svg',
+        'title',
+    ];
     /**
      * Attributes whose value is a URL, or a list of URLs.
      */
@@ -116,6 +134,16 @@ final class PurifierCorpusTest extends TestCase
         foreach ($document->querySelectorAll('*') as $element) {
             $name = $element->localName;
 
+            if ($element->namespaceURI === 'http://www.w3.org/2000/svg') {
+                self::assertSafeIcon(
+                    $element,
+                    $policy,
+                    $html,
+                );
+
+                continue;
+            }
+
             self::assertSame(
                 'http://www.w3.org/1999/xhtml',
                 $element->namespaceURI,
@@ -150,6 +178,36 @@ final class PurifierCorpusTest extends TestCase
                     "Comment or instruction from: {$html}",
                 );
             }
+        }
+    }
+
+    /**
+     * Asserts the rules for an element of an icon: only its labels have text, and nothing in it is read as HTML.
+     */
+    private static function assertSafeIcon(Element $element, Policy $policy, string $html): void
+    {
+        $name = $element->localName;
+
+        self::assertTrue(
+            $policy->allowsElement('svg') && in_array($name, self::ICON_ELEMENTS, true),
+            "Element '{$name}' of an icon is not allowed, from: {$html}",
+        );
+
+        foreach ($element->attributes as $attribute) {
+            self::assertSame(
+                1,
+                preg_match(self::ICON_ATTRIBUTES, $attribute->name),
+                "Attribute '{$attribute->name}' of an icon is not allowed, from: {$html}",
+            );
+        }
+
+        foreach ($element->childNodes as $node) {
+            self::assertTrue(
+                in_array($name, ['desc', 'title'], true)
+                    ? $node instanceof Text
+                    : $node instanceof Element && $node->namespaceURI === $element->namespaceURI,
+                "Other content in an icon, from: {$html}",
+            );
         }
     }
 }

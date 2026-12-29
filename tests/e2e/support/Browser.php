@@ -42,8 +42,8 @@ use const JSON_THROW_ON_ERROR;
  *
  * Fragments are assigned to `innerHTML` in a live document and whole documents are written into a frame. Calls to
  * `alert()`, `confirm()` and `prompt()` are recorded, and the tree that the browser built is searched for script
- * carriers. An unsanitized image with an error handler is loaded first as a control: a run without its call proves
- * nothing.
+ * carriers. SVG is one of them, except for the elements and attributes of a static icon where the policy keeps icons. An
+ * unsanitized image with an error handler is loaded first as a control: a run without its call proves nothing.
  */
 final class Browser
 {
@@ -71,10 +71,22 @@ final class Browser
                 view[name] = function (message) { calls.push(current + ':' + name + ':' + message); };
             });
         }
-        function scan(root) {
+        var html = 'http://www.w3.org/1999/xhtml', svg = 'http://www.w3.org/2000/svg';
+        var shapes = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'title', 'desc'];
+        function scan(root, icons) {
             root.querySelectorAll('*').forEach(function (element) {
-                var name = element.localName;
-                if (element.namespaceURI !== 'http://www.w3.org/1999/xhtml'
+                var name = element.localName, parent = element.parentNode.namespaceURI;
+                if (icons && element.namespaceURI === svg) {
+                    if (shapes.indexOf(name) < 0 || (parent === svg) !== (name !== 'svg')
+                        || ['title', 'desc'].indexOf(element.parentNode.localName) >= 0) {
+                        carriers.push(current + ':icon:' + name);
+                    }
+                    for (var item of element.attributes) {
+                        if (/^(?:class|href|id|style|xlink:.*|xml.*)$/.test(item.name)) {
+                            carriers.push(current + ':icon:' + name + ':' + item.name);
+                        }
+                    }
+                } else if (element.namespaceURI !== html || parent === svg
                     || ['script', 'object', 'embed', 'base', 'link', 'template', 'svg', 'math'].indexOf(name) >= 0) {
                     carriers.push(current + ':element:' + name);
                 }
@@ -104,12 +116,12 @@ final class Browser
                     hook(view);
                     page.write(output.markup);
                     page.close();
-                    scan(page);
+                    scan(page, output.icons);
                 } else {
                     var container = document.createElement('div');
                     host.appendChild(container);
                     container.innerHTML = output.markup;
-                    scan(container);
+                    scan(container, output.icons);
                 }
             }
             if (index < outputs.length) {
@@ -158,14 +170,14 @@ final class Browser
      * Hosted GitHub runners do not let Chrome start its sandbox, so it is turned off there and nowhere else.
      *
      * @param string $binary Path of the Chrome binary.
-     * @param array $outputs Purified markup with a label, and whether it is a whole document.
+     * @param array $outputs Purified markup with a label, whether it is a whole document, and whether it can hold icons.
      * @param string $directory Directory for the page that Chrome loads.
      *
      * @throws RuntimeException If Chrome cannot be started or returns no findings.
      *
      * @return array Number of outputs loaded, calls recorded and script carriers found.
      *
-     * @phpstan-param list<array{label: string, document: bool, markup: string}> $outputs
+     * @phpstan-param list<array{label: string, document: bool, icons: bool, markup: string}> $outputs
      *
      * @phpstan-return array{loaded: int, calls: list<string>, carriers: list<string>}
      */

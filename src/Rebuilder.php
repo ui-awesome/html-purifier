@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\htmlpurifier;
 
-use Dom\Element;
-use Dom\HTMLDocument;
-use Dom\Text;
+use Dom\{Element, HTMLDocument, Text};
 
 use function array_flip;
 use function array_intersect_key;
@@ -26,7 +24,7 @@ use function strtr;
 final class Rebuilder
 {
     /**
-     * HTML namespace URI. Elements of any other namespace are dropped.
+     * HTML namespace URI. Elements of any other namespace are dropped, except for SVG icons.
      */
     private const string HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
     /**
@@ -37,6 +35,10 @@ final class Rebuilder
      * Inline elements that show something without holding text.
      */
     private const array REPLACED = ['audio', 'iframe', 'img', 'input', 'video'];
+    /**
+     * SVG namespace URI. Its elements are only kept as icons.
+     */
+    private const string SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
     /**
      * Elements that the HTML parser ignores outside a table.
      */
@@ -63,6 +65,10 @@ final class Rebuilder
      * @phpstan-var array<string, int>
      */
     private readonly array $blocks;
+    /**
+     * Sanitizer of SVG icons, or `null` before the first one.
+     */
+    private SvgIcons|null $icons = null;
     /**
      * IDs used so far in a pass, keyed by themselves.
      *
@@ -186,6 +192,12 @@ final class Rebuilder
                         ...$inner,
                     ];
                 }
+            } elseif (
+                $node instanceof Element
+                && $this->policy->allowsElement('svg')
+                && $node->namespaceURI === self::SVG_NAMESPACE
+            ) {
+                $this->addIcon($node, $document, $level->current());
             }
         }
     }
@@ -257,6 +269,29 @@ final class Rebuilder
         }
 
         return $name === 'iframe' ? null : [new OutputLevel($element, $name, $level), $edge];
+    }
+
+    /**
+     * Adds an SVG icon, unless its sanitizer rejects it.
+     */
+    private function addIcon(Element $source, HTMLDocument $document, OutputLevel $level): void
+    {
+        if ($level->depth === $this->policy->maxDepth) {
+            return;
+        }
+
+        $this->icons ??= new SvgIcons($this->policy->maxLength);
+
+        $icon = $this->icons->sanitize($source);
+
+        if ($icon !== null) {
+            $this->read('');
+            $this->addText($level);
+
+            $level->element()->append($document->importNode($icon, true));
+
+            $this->isSeparated = false;
+        }
     }
 
     /**

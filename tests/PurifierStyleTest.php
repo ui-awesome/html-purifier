@@ -6,12 +6,9 @@ namespace uiawesome\htmlpurifier\tests;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
-use uiawesome\htmlpurifier\Css;
+use uiawesome\htmlpurifier\{Css, Policy, Purifier, Url};
 use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
 use uiawesome\htmlpurifier\tests\support\TestCase;
-use uiawesome\htmlpurifier\Url;
 
 use function hrtime;
 use function str_repeat;

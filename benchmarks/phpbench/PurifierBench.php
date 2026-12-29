@@ -40,6 +40,7 @@ final class PurifierBench
         'long-article',
         'repeated-styles',
         'table',
+        'widget-labels',
     ];
 
     /**

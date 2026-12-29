@@ -6,8 +6,7 @@ namespace uiawesome\htmlpurifier\tests\provider;
 
 use Closure;
 use uiawesome\htmlpurifier\tests\UrlTest;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\htmlpurifier\{Url, UrlKind};
 
 /**
  * Data provider for {@see UrlTest} test cases.

@@ -9,9 +9,7 @@ use DOMDocument;
 use ErrorException;
 use PHPUnit\Framework\Attributes\{Group, RunInSeparateProcess};
 use ReflectionMethod;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\Rebuilder;
+use uiawesome\htmlpurifier\{Policy, Purifier, Rebuilder};
 use uiawesome\htmlpurifier\tests\support\TestCase;
 
 use function implode;

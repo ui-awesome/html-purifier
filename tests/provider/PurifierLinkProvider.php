@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\Policy;
+use uiawesome\htmlpurifier\{Policy, Url};
 use uiawesome\htmlpurifier\tests\PurifierLinkTest;
-use uiawesome\htmlpurifier\Url;
 
 use function str_repeat;
 

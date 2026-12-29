@@ -30,7 +30,8 @@
     "prefer-stable": true,
     "require": {
         "php": "^8.4",
-        "ext-dom": "*"
+        "ext-dom": "*",
+        "ui-awesome/svg-sanitizer": "^0.2.0"
     },
     "require-dev": {
         "infection/infection": "^0.35",

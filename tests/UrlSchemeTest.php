@@ -9,8 +9,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
 use uiawesome\htmlpurifier\exception\Message;
 use uiawesome\htmlpurifier\tests\provider\UrlSchemeProvider;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\htmlpurifier\{Url, UrlKind};
 
 /**
  * Unit tests for the scheme allowlists of {@see Url}, including `file` and protocol-relative URLs.

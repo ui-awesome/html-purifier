@@ -10,8 +10,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
 use uiawesome\htmlpurifier\exception\Message;
 use uiawesome\htmlpurifier\tests\provider\UrlProvider;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\htmlpurifier\{Url, UrlKind};
 
 use function str_repeat;
 

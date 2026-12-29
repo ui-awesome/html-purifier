@@ -8,8 +8,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\MarkupOutline;
-use uiawesome\htmlpurifier\TagBalance;
+use uiawesome\htmlpurifier\{MarkupOutline, TagBalance};
 use uiawesome\htmlpurifier\tests\provider\TagBalanceProvider;
 
 use function str_repeat;

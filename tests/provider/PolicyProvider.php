@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\AttributeType;
-use uiawesome\htmlpurifier\Css;
+use uiawesome\htmlpurifier\{AttributeType, Css, Policy, Url};
 use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\Policy;
 use uiawesome\htmlpurifier\tests\PolicyTest;
-use uiawesome\htmlpurifier\Url;
 
 /**
  * Data provider for {@see PolicyTest} test cases.
@@ -136,6 +133,10 @@ final class PolicyProvider
                 $element('iframe'),
                 Message::ELEMENT_NOT_ALLOWABLE->getMessage('iframe'),
             ],
+            'element of the icons feature' => [
+                $element('SVG'),
+                Message::ELEMENT_NOT_ALLOWABLE->getMessage('svg'),
+            ],
             'element of the style sheets feature' => [
                 $element('style'),
                 Message::ELEMENT_NOT_ALLOWABLE->getMessage('style'),
@@ -167,6 +168,12 @@ final class PolicyProvider
             'frame host with a scheme' => [
                 static fn(Policy $policy): Policy => $policy->withIframes('https://a.example'),
                 Message::HOST_INVALID->getMessage('https://a.example'),
+            ],
+            'icon attribute' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withSvgIcons()
+                    ->withAttributes('SVG', ['title' => AttributeType::TEXT]),
+                Message::SVG_ATTRIBUTES_NOT_CONFIGURABLE->getMessage(),
             ],
             'id prefix that starts with a digit' => [
                 static fn(Policy $policy): Policy => $policy->withIds('1a'),
@@ -207,6 +214,10 @@ final class PolicyProvider
             'removed attribute of an element that is not allowed' => [
                 static fn(Policy $policy): Policy => $policy->withoutAttributes('x-a', 'title'),
                 Message::ELEMENT_NOT_ALLOWED->getMessage('x-a'),
+            ],
+            'removed attribute of an icon' => [
+                static fn(Policy $policy): Policy => $policy->withSvgIcons()->withoutAttributes('svg', 'role'),
+                Message::SVG_ATTRIBUTES_NOT_CONFIGURABLE->getMessage(),
             ],
             'style sheet attribute' => [
                 static fn(Policy $policy): Policy => $policy
@@ -367,6 +378,9 @@ final class PolicyProvider
             ],
             'withStyleBlocks' => [
                 static fn(Policy $policy): Policy => $policy->withStyleBlocks('.a'),
+            ],
+            'withSvgIcons' => [
+                static fn(Policy $policy): Policy => $policy->withSvgIcons(),
             ],
             'withUrl' => [
                 static fn(Policy $policy): Policy => $policy

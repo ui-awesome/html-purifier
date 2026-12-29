@@ -86,6 +86,9 @@ final class ParserLoadProvider
         yield 'formatting elements that are closed' => [
             str_repeat('<p><b title="a">a</b> b <i>c</i></p>', 10_000),
         ];
+        yield 'icons with labels' => [
+            str_repeat('<p><svg viewBox="0 0 8 8"><title>a &lt; b</title><path d="M0 0h1"></path></svg></p>', 10_000),
+        ];
         yield 'image with a long description' => [
             "<img alt=\"{$words}\">",
         ];

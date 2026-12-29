@@ -9,9 +9,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\ParserLoad;
-use uiawesome\htmlpurifier\Pattern;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{ParserLoad, Pattern, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PatternProvider;
 
 use function ini_set;

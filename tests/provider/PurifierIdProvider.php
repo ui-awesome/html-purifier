@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\Policy;
+use uiawesome\htmlpurifier\{Policy, Url};
 use uiawesome\htmlpurifier\tests\PurifierIdTest;
-use uiawesome\htmlpurifier\Url;
 
 /**
  * Data provider for {@see PurifierIdTest} test cases.

@@ -43,7 +43,8 @@
 composer require ui-awesome/html-purifier:^0.1
 ```
 
-The package requires PHP 8.4 or later with the `dom` extension and has no other runtime dependencies.
+The package requires PHP `8.4` or later with the `dom` extension. Its only runtime dependency is
+`ui-awesome/svg-sanitizer`, used for SVG icons.
 
 ### Usage
 
@@ -51,6 +52,7 @@ An application stores comments that its users write in a rich text editor and re
 one carries event handlers, a script, a `javascript:` link and a style that would cover the page.
 
 ```php
+use uiawesome\htmlpurifier\Policy;
 use uiawesome\htmlpurifier\Purifier;
 
 $comment = <<<HTML
@@ -86,9 +88,15 @@ $purifier->purify('<article><video controls poster="p.jpg"><source src="a.mp4" t
 $purifier->purify('<font color="red">old</font> <my-widget>text</my-widget>');
 // old text
 
-// Scripts, frames, SVG, MathML and similar elements are removed with their content.
+// Scripts, frames, MathML and similar elements are removed with their content. So is SVG, unless the policy keeps icons.
 $purifier->purify('<svg><a xlink:href="javascript:x()">x</a></svg><iframe src="https://example.com/"></iframe>kept');
 // kept
+
+// With `withSvgIcons()`, a static icon is rebuilt: its shapes stay, its class, handler and script are removed.
+new Purifier(new Policy()->withSvgIcons())->purify(
+    '<svg class="size-6" viewBox="0 0 24 24" onload="track()"><path d="M3 3h18v18H3z"/><script>track()</script></svg>',
+);
+// <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"></path></svg>
 
 // Text is escaped by the DOM serializer and written as UTF-8.
 $purifier->purify('5 < 6 &amp; caf&eacute;');
@@ -142,10 +150,11 @@ The default policy accepts rich text. Everything else is off until its method is
 | `data-*`           | Removed.                                                                                                                          | `withDataAttributes()`                                          |
 | Forms              | Unwrapped; `select` and `textarea` are removed with their content.                                                                | `withForms()`                                                   |
 | Frames             | Removed.                                                                                                                          | `withIframes()`                                                 |
+| SVG icons          | Removed.                                                                                                                          | `withSvgIcons()`                                                |
 
-Some content can never be enabled: `script`, `noscript`, `template`, `object`, `embed`, `base`, `meta`, `link`, SVG and
-MathML, event handler attributes, `srcdoc`, comments, and the `javascript`, `vbscript` and `data` schemes outside
-`data:` images.
+Some content can never be enabled: `script`, `noscript`, `template`, `object`, `embed`, `base`, `meta`, `link`, SVG
+other than static icons, MathML, event handler attributes, `srcdoc`, comments, and the `javascript`, `vbscript` and
+`data` schemes outside `data:` images.
 
 The purifier applies the HTML Standard through the parser, so it repairs markup the way a browser does. Text such as
 `a<b` starts a tag in HTML and is read as one; write `a &lt; b` or `a < b`.

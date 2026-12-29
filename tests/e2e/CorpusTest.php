@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace uiawesome\htmlpurifier\tests\e2e;
 
-use Dom\HTMLDocument;
+use Dom\{Element, HTMLDocument};
 use PHPUnit\Framework\Attributes\{CoversNothing, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\Css;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\tests\e2e\support\Browser;
-use uiawesome\htmlpurifier\tests\e2e\support\Corpus;
-use uiawesome\htmlpurifier\Url;
+use uiawesome\htmlpurifier\tests\e2e\support\{Browser, Corpus};
+use uiawesome\htmlpurifier\tests\provider\PurifierSvgProvider;
+use uiawesome\htmlpurifier\{Css, Policy, Purifier, Url};
 
 use function count;
 use function dirname;
 use function explode;
+use function htmlspecialchars;
 use function in_array;
 use function preg_match;
 use function preg_replace;
@@ -28,9 +26,11 @@ use const LIBXML_NOERROR;
 /**
  * End-to-end tests for {@see Purifier} against the samples of the OWASP XSS Filter Evasion Cheat Sheet.
  *
- * Every sample is purified as a fragment and as a document, with the default policy and with every feature on. The
- * checks are the absence of script carriers, a stable second pass and what headless Chrome runs. {@see Corpus}
- * downloads the samples and {@see Browser} drives Chrome.
+ * Every sample is purified as a fragment and as a document, with the default policy and with every feature on, also as
+ * the content and the label of an SVG icon. The checks are the absence of script carriers, a stable second pass and what
+ * headless Chrome runs. {@see Corpus} downloads the samples and {@see Browser} drives Chrome.
+ *
+ * {@see PurifierSvgProvider} for the icons that are purified as well.
  */
 #[CoversNothing]
 #[Group('e2e')]
@@ -54,6 +54,33 @@ final class CorpusTest extends TestCase
         'template',
     ];
     /**
+     * Attributes that no element of an icon may have.
+     */
+    private const array FORBIDDEN_ICON_ATTRIBUTES = [
+        'class',
+        'href',
+        'id',
+        'style',
+        'xlink:href',
+        'xmlns',
+    ];
+    /**
+     * Elements that an icon may hold where the policy keeps icons.
+     */
+    private const array ICON_ELEMENTS = [
+        'circle',
+        'desc',
+        'ellipse',
+        'g',
+        'line',
+        'path',
+        'polygon',
+        'polyline',
+        'rect',
+        'svg',
+        'title',
+    ];
+    /**
      * Attributes whose value is a URL.
      */
     private const array URL_ATTRIBUTES = [
@@ -71,7 +98,7 @@ final class CorpusTest extends TestCase
      */
     private static array $inputs = [];
     /**
-     * @phpstan-var list<array{label: string, document: bool, markup: string}>
+     * @phpstan-var list<array{label: string, document: bool, icons: bool, markup: string}>
      */
     private static array $outputs = [];
     /**
@@ -89,6 +116,7 @@ final class CorpusTest extends TestCase
             ->withDataAttributes()
             ->withIframes('www.youtube.com')
             ->withStyleBlocks('.e2e')
+            ->withSvgIcons()
             ->withUrl(new Url()->withDataImages())
             ->withCss(
                 new Css()
@@ -104,15 +132,17 @@ final class CorpusTest extends TestCase
         ];
 
         foreach (self::$purifiers as $name => $purifier) {
-            foreach (self::$inputs as $index => $input) {
+            foreach ([...self::$inputs, ...self::icons()] as $index => $input) {
                 self::$outputs[] = [
                     'label' => "{$name}/fragment/{$index}",
                     'document' => false,
+                    'icons' => $name === 'everything',
                     'markup' => $purifier->purify($input),
                 ];
                 self::$outputs[] = [
                     'label' => "{$name}/document/{$index}",
                     'document' => true,
+                    'icons' => $name === 'everything',
                     'markup' => $purifier->purifyDocument($input),
                 ];
             }
@@ -157,6 +187,21 @@ final class CorpusTest extends TestCase
         );
     }
 
+    public function testKeepsIconsWithTheSamplesAsLabels(): void
+    {
+        $icons = 0;
+
+        foreach (self::$outputs as $output) {
+            $icons += $output['icons'] && str_contains($output['markup'], '<svg><title>') ? 1 : 0;
+        }
+
+        self::assertGreaterThan(
+            count(self::$inputs),
+            $icons,
+            'The other checks need icons with labels.',
+        );
+    }
+
     public function testOutputHasNoScriptCarrier(): void
     {
         $carriers = [];
@@ -173,8 +218,13 @@ final class CorpusTest extends TestCase
             foreach (HTMLDocument::createFromString($markup, LIBXML_NOERROR)->getElementsByTagName('*') as $element) {
                 $name = $element->localName;
 
-                if (
+                if ($output['icons'] && $element->namespaceURI === 'http://www.w3.org/2000/svg') {
+                    if (!self::isIconPart($element)) {
+                        $carriers[] = "{$output['label']}: icon {$name}";
+                    }
+                } elseif (
                     $element->namespaceURI !== 'http://www.w3.org/1999/xhtml'
+                    || $element->parentElement?->namespaceURI === 'http://www.w3.org/2000/svg'
                     || in_array($name, self::FORBIDDEN_ELEMENTS, true)
                     || ($name === 'meta' && !$element->hasAttribute('charset'))
                 ) {
@@ -234,5 +284,51 @@ final class CorpusTest extends TestCase
     private static function directory(): string
     {
         return dirname(__DIR__, 2) . '/runtime/e2e';
+    }
+
+    /**
+     * Returns icons that hold the samples in every place that keeps or hides text, and the icons of the unit tests.
+     *
+     * @phpstan-return list<string>
+     */
+    private static function icons(): array
+    {
+        $icons = [];
+
+        foreach (self::$inputs as $input) {
+            $text = htmlspecialchars($input);
+
+            $icons[] = "<svg>{$input}<g/></svg>";
+            $icons[] = "<svg><title>{$input}</title><path d=\"M0 0h1\"/></svg>";
+            $icons[] = "<svg><title>{$text}</title><desc>{$text}</desc></svg>";
+            $icons[] = "<svg><title><![CDATA[{$input}]]></title><desc><![CDATA[{$input}]]></desc></svg>";
+            $icons[] = "<svg aria-label=\"{$text}\" fill=\"{$text}\"><path d=\"{$text}\"/></svg>";
+        }
+
+        foreach ([PurifierSvgProvider::hostile(), PurifierSvgProvider::icons()] as $cases) {
+            foreach ($cases as [$html]) {
+                $icons[] = $html;
+            }
+        }
+
+        return $icons;
+    }
+
+    /**
+     * Returns whether an SVG element belongs to a static icon, where the browser would show it.
+     */
+    private static function isIconPart(Element $element): bool
+    {
+        foreach (self::FORBIDDEN_ICON_ATTRIBUTES as $name) {
+            if ($element->hasAttribute($name)) {
+                return false;
+            }
+        }
+
+        $parent = $element->parentElement;
+
+        return in_array($element->localName, self::ICON_ELEMENTS, true)
+            && !in_array($parent?->localName, ['desc', 'title'], true)
+            && ($parent?->namespaceURI === $element->namespaceURI) === ($element->localName !== 'svg');
     }
 }

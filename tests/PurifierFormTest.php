@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\AttributeType;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{AttributeType, Policy, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PurifierFormProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
 

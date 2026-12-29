@@ -24,6 +24,7 @@ Invalid configuration throws `InvalidArgumentException` when the method is calle
 | `withIds(string $prefix = '')`                  | Keeps IDs, anchor names and the attributes that refer to them, with a prefix.                                |
 | `withForms()`                                   | Allows forms and their controls.                                                                             |
 | `withIframes(string ...$hosts)`                 | Allows `iframe` elements whose `https` source is on one of the hosts.                                        |
+| `withSvgIcons()`                                | Keeps static inline SVG icons, rebuilt by `ui-awesome/svg-sanitizer`.                                        |
 | `withStyleBlocks(string $scope = '')`           | Keeps `<style>` elements, sanitized and scoped to a class or ID selector.                                    |
 | `withHosts(string ...$hosts)`                   | Treats links to the hosts as internal.                                                                       |
 | `withLinkRel(string ...$types)`                 | Adds link types such as `nofollow` to external links.                                                        |
@@ -120,6 +121,23 @@ to anchor and image map names, to every reference (`for`, `headers`, `aria-label
 
 Names of form controls get no prefix, because they are the keys of the submitted data. A control whose name would
 replace a member of its form for the scripts of the page, such as `submit`, `action` or `parentNode`, loses the name.
+
+### SVG icons
+
+`withSvgIcons()` keeps inline `<svg>` elements that are static icons, through the
+[`ui-awesome/svg-sanitizer`](https://github.com/ui-awesome/svg-sanitizer) package, which is installed with this one.
+
+Every icon is handed to that package, which rebuilds it from its own allowlist: shapes, groups, `title` and `desc`
+labels, the viewport, sizes, fill and stroke. Scripts, styles, links, images, IDs, classes and event handlers are
+removed, and an icon that the package rejects is removed with its content. The attributes of an icon are decided by that
+package alone, so `withAttributes('svg', ...)` and `withoutAttributes('svg', ...)` throw `InvalidArgumentException`.
+
+- Classes are removed, so an icon that takes its size from a class such as `size-6` needs `width` and `height`
+  attributes, or a rule of the page for the element around it.
+- An icon must be well-formed XML once the HTML parser has read it. Attributes such as `@click` or `:class` and
+  undeclared prefixes such as `inkscape:label` make the package reject the whole icon.
+- An icon can draw outside its box with a `transform` or a large size. Give the container `contain: paint` when the
+  content must not cover the page.
 
 ### Style sheets
 

@@ -9,8 +9,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use uiawesome\htmlpurifier\exception\Message;
 use uiawesome\htmlpurifier\tests\provider\UrlBaseProvider;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\htmlpurifier\{Url, UrlKind};
 
 /**
  * Unit tests for the reference resolution of {@see Url} against a base URL.

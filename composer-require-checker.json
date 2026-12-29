@@ -1,6 +1,7 @@
 {
     "symbol-whitelist": [
-        "LIBXML_NOERROR"
+        "LIBXML_NOERROR",
+        "LIBXML_NONET"
     ],
     "php-core-extensions": [
         "Core",

@@ -85,6 +85,55 @@ final class PurifierHostileProvider
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function icons(): iterable
+    {
+        $long = 'M0 0' . str_repeat('L1 1', 4_095);
+
+        yield 'attributes in an icon' => [
+            '<svg>' . str_repeat('<g' . self::repeat(' a~=1', 255) . '></g>', 500) . '</svg>',
+        ];
+        yield 'class rules that make icons grow' => [
+            self::repeat(
+                '<svg width=~><style>.a{stroke-dasharray:' . str_repeat('1.' . str_repeat('1', 29) . ' ', 32) . '}</style>'
+                . str_repeat('<g class="a"></g>', 250) . '</svg>',
+                180,
+            ),
+        ];
+        yield 'elements that php cannot write' => [
+            '<svg>' . str_repeat('<g>', 95_000) . str_repeat('</g>', 95_000) . '</svg>',
+        ];
+        yield 'icon of a million characters' => [
+            '<svg><title>' . str_repeat('&', 1_000_000) . '</title></svg>',
+        ];
+        yield 'icons between line breaks' => [
+            self::repeat('&#13;<svg width=~></svg>', 8_000),
+        ];
+        yield 'icons in formatting elements' => [
+            self::repeat('<b><i><svg width=~></svg></i></b>', 8_000),
+        ];
+        yield 'icons in formatting elements that are opened again' => [
+            '<p><b><i><u><em>' . self::repeat('<p><svg width=~></svg></p>', 4_000),
+        ];
+        yield 'icons that are rejected at their end' => [
+            self::repeat(
+                '<svg width=~>' . str_repeat('<g></g>', 4_000) . '<g a:b=c></g></svg>',
+                20,
+            ),
+        ];
+        yield 'icons that end themselves' => [
+            self::repeat('<svg width=~ />', 8_000),
+        ];
+        yield 'icons with the longest paths' => [
+            self::repeat('<svg width=~>' . str_repeat("<path d=\"{$long}\"></path>", 15) . '</svg>', 4),
+        ];
+        yield 'template that php cannot write' => [
+            '<svg><desc>' . str_repeat('<template>', 9_000),
+        ];
+    }
+
+    /**
      * Repeats a pattern, replacing `~` with a new number each time.
      */
     private static function repeat(string $pattern, int $count): string

@@ -6,7 +6,7 @@ namespace uiawesome\htmlpurifier\benchmarks\tally;
 
 use Tally\Attribute\{Before, DataProvider, Warmup};
 use Tally\Meter;
-use uiawesome\htmlpurifier\benchmarks\support\Corpus;
+use uiawesome\htmlpurifier\benchmarks\support\{Corpus, FloorTolerance};
 use uiawesome\htmlpurifier\Purifier;
 
 /**
@@ -16,7 +16,11 @@ use uiawesome\htmlpurifier\Purifier;
  * is paused, so neither its instructions nor its memory count.
  *
  * {@see Corpus} for the documents, the stage each one stresses and the outcome each one must have.
+ * {@see FloorTolerance} for the allowed difference. The shares are the ones Tally applies by default, and both floors
+ * are zero, because no case is small enough to need one. A change that costs more by a technical decision is absorbed
+ * here, or on the method of its case, by raising the value it moves and stating the reason next to it.
  */
+#[FloorTolerance(instructions: 0.02, cycles: 0.05, memory: 0.05, cyclesAtLeast: 0, memoryAtLeast: 0)]
 #[Warmup(1)]
 final class PurifierBench
 {

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests;
 
 use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
-use uiawesome\htmlpurifier\ParserLoad;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{ParserLoad, Policy, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PurifierHostileProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
 
@@ -35,11 +34,29 @@ final class PurifierHostileTest extends TestCase
      */
     private const int MAX_NANOSECONDS = 5_000_000_000;
 
+    #[DataProviderExternal(PurifierHostileProvider::class, 'icons')]
+    public function testHandlesHostileIconsInTimeAndMemory(string $html): void
+    {
+        self::assertBounded(
+            new Purifier(new Policy()->withSvgIcons()),
+            $html,
+        );
+    }
+
     #[DataProviderExternal(PurifierHostileProvider::class, 'hostile')]
     public function testHandlesHostileMarkupInTimeAndMemory(string $html): void
     {
-        $purifier = new Purifier();
+        self::assertBounded(
+            new Purifier(),
+            $html,
+        );
+    }
 
+    /**
+     * Asserts the time and memory of a fragment and a document, and that their results are cheap to purify again.
+     */
+    private static function assertBounded(Purifier $purifier, string $html): void
+    {
         foreach ([$purifier->purify(...), $purifier->purifyDocument(...)] as $purify) {
             memory_reset_peak_usage();
 

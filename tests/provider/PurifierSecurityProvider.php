@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\AttributeType;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\tests\PurifierCorpusTest;
-use uiawesome\htmlpurifier\tests\PurifierSecurityTest;
+use uiawesome\htmlpurifier\{AttributeType, Policy};
+use uiawesome\htmlpurifier\tests\{PurifierCorpusTest, PurifierSecurityTest};
 
 use function str_repeat;
 
@@ -188,6 +186,9 @@ final class PurifierSecurityProvider
                 PurifierIframeProvider::iframes(),
                 PurifierLinkProvider::defaults(),
                 PurifierMediaProvider::media(),
+                PurifierSvgProvider::hostile(),
+                PurifierSvgProvider::icons(),
+                PurifierSvgProvider::rejected(),
                 PurifierTableProvider::tables(),
                 self::attacks(),
             ] as $cases
@@ -266,7 +267,8 @@ final class PurifierSecurityProvider
                     ->withIframes('www.youtube.com')
                     ->withLinkRel('nofollow')
                     ->withLinkTarget('_blank')
-                    ->withStyleBlocks('.content'),
+                    ->withStyleBlocks('.content')
+                    ->withSvgIcons(),
             ],
             'inline elements only' => [
                 static fn(Policy $policy): Policy => $policy->withOnlyElements(

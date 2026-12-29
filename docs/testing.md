@@ -41,8 +41,9 @@ composer rector-check
 Both suites run `Purifier::purify()` and `Purifier::purifyDocument()` on the same deterministic corpus, defined once in
 `benchmarks/support/Corpus.php`: a short comment, an article and a long article, a table, paragraphs with distinct and
 with repeated inline styles, paragraphs with links and images, an editor export made mostly of discarded markup, plain
-text, a whole document with a style sheet, and markup that the parser guard refuses. Each case checks once, outside the
-measured code, that its document still produces the exact markup its branch must produce.
+text, a whole document with a style sheet, markup that the parser guard refuses, a short comment with unsafe content
+that needs a second pass, and the short fragments of a page of widgets, purified one by one. Each case checks once,
+outside the measured code, that its document still produces the exact markup its branch must produce.
 
 Every measured call purifies its own copy of the document, because PHP marks a string that passed a UTF-8 check and a
 call that received the same string again would skip that check. Tally makes the copy while counting is paused; PHPBench
@@ -78,7 +79,7 @@ composer phpbench-compare
 
 Tally compares counts with expected numbers written into the benchmarks. Keep the results of the base commit, write them
 as the expected numbers on the change, and count again; the run fails when a case does more work than the tolerance
-allows (2 % instructions, 5 % cycles but at least 2,000, 5 % memory).
+allows: 2 % instructions, 5 % cycles and 5 % memory.
 
 ```bash
 composer tally-baseline

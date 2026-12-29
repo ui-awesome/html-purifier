@@ -25,8 +25,8 @@ use function strtolower;
  * Describes the elements, attributes and values that {@see Purifier} keeps.
  *
  * A new policy accepts rich text: sections, lists, tables, images, media and links, with `class`, `style`, `title`,
- * `role` and `aria-*` attributes. Forms, frames, style sheets, IDs and `data-*` attributes are off until their method
- * is called. Instances are immutable: every method returns a modified copy.
+ * `role` and `aria-*` attributes. Forms, frames, style sheets, SVG icons, IDs and `data-*` attributes are off until their
+ * method is called. Instances are immutable: every method returns a modified copy.
  *
  * @phpstan-type AttributeRule AttributeType|list<string>
  */
@@ -92,7 +92,7 @@ final class Policy
     private Url|null $internalUrl = null;
 
     /**
-     * Creates a policy for rich text without forms, frames, style sheets, IDs or `data-*` attributes.
+     * Creates a policy for rich text without forms, frames, style sheets, SVG icons, IDs or `data-*` attributes.
      */
     public function __construct()
     {
@@ -490,7 +490,8 @@ final class Policy
     /**
      * Returns a new instance with another limit of nested elements.
      *
-     * @param int $maxDepth Number of nested elements in the output. Deeper elements are removed with their content.
+     * @param int $maxDepth Number of nested elements in the output. Deeper elements are removed with their content. An
+     * SVG icon counts as one element, whatever it holds.
      *
      * @throws InvalidArgumentException If the limit is lower than `1`.
      *
@@ -576,8 +577,8 @@ final class Policy
     /**
      * Returns a new instance that removes elements.
      *
-     * The content of a removed element stays, except for elements such as `iframe`, `select`, `style` and `textarea`,
-     * which are removed with their content.
+     * The content of a removed element stays, except for elements such as `iframe`, `select`, `style`, `svg` and
+     * `textarea`, which are removed with their content.
      *
      * @param string ...$names Element names. Names that are not allowed are ignored.
      *
@@ -615,6 +616,24 @@ final class Policy
         $new = clone $this;
         $new->elements['style'] ??= Vocabulary::STYLE_ATTRIBUTES;
         $new->styleScope = $scope;
+
+        return $new;
+    }
+
+    /**
+     * Returns a new instance that keeps static inline SVG icons.
+     *
+     * The `ui-awesome/svg-sanitizer` package rebuilds each icon with its shapes, their paint and its labels, and decides
+     * alone which attributes stay: classes, IDs, links and inline styles are removed, whatever the policy allows for other
+     * elements. An icon without `width` and `height` attributes needs a size from the page. An icon that the package
+     * rejects is removed with its content, as every icon is by default.
+     *
+     * @return self New instance that keeps SVG icons.
+     */
+    public function withSvgIcons(): self
+    {
+        $new = clone $this;
+        $new->elements['svg'] = [];
 
         return $new;
     }
@@ -705,7 +724,7 @@ final class Policy
     /**
      * Returns a new instance with attribute rules added to an element or to the global attributes.
      *
-     * @throws InvalidArgumentException If the element is not allowed.
+     * @throws InvalidArgumentException If the element is not allowed, or is an SVG icon.
      *
      * @phpstan-param array<string, AttributeRule|null> $rules
      */
@@ -716,6 +735,10 @@ final class Policy
 
         if ($element === '*') {
             $new->globalAttributes = self::mergeRules($rules, $this->globalAttributes);
+        } elseif ($element === 'svg') {
+            throw new InvalidArgumentException(
+                Message::SVG_ATTRIBUTES_NOT_CONFIGURABLE->getMessage(),
+            );
         } elseif (isset($this->elements[$element])) {
             $new->elements[$element] = self::mergeRules($rules, $this->elements[$element]);
         } else {

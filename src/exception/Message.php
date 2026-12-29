@@ -119,6 +119,11 @@ enum Message: string
     case STYLE_SCOPE_REQUIRED = 'Style blocks need a scope, unless the input is a whole document.';
 
     /**
+     * Error when attributes are configured for SVG icons, whose attributes the sanitizer selects.
+     */
+    case SVG_ATTRIBUTES_NOT_CONFIGURABLE = 'The attributes of SVG icons cannot be configured.';
+
+    /**
      * Error when the end of a start tag cannot be found within the scanned markup.
      */
     case TAG_END_OUT_OF_REACH = "The end of a '%s' tag is out of reach.";

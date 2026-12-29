@@ -10,7 +10,9 @@ use uiawesome\htmlpurifier\Purifier;
 use UnexpectedValueException;
 
 use function array_keys;
+use function explode;
 use function htmlspecialchars;
+use function implode;
 use function sprintf;
 use function str_repeat;
 use function str_starts_with;
@@ -23,8 +25,8 @@ use const ENT_NOQUOTES;
  * Every document is built from fixed arithmetic, without randomness or the clock, so each run measures the same bytes.
  * The benchmarks call only {@see Purifier::purify()} and {@see Purifier::purifyDocument()}, the stable entry points,
  * and each document stresses one stage: the fixed cost of a call, the rebuild of rich text, tables, inline styles and
- * their cache, URLs, the discarding of unsafe markup, the text that needs no parser, the parser guard and the
- * document mode.
+ * their cache, URLs, the discarding of unsafe markup, the text that needs no parser, the parser guard, the
+ * document mode, a comment that needs a second pass, and the many short fragments of a page of widgets.
  *
  * {@see verify()} checks once per case, outside the measured region, that the document still takes the intended
  * branch by comparing the result with the exact expected markup. {@see unchecked()} gives every measured call its own
@@ -32,6 +34,10 @@ use const ENT_NOQUOTES;
  */
 final class Corpus
 {
+    /**
+     * Expected outcome: the purifier removes the handlers, the unsafe link and style, and the script of each block.
+     */
+    private const string CLEANED = 'cleaned';
     /**
      * Expected outcome: the purifier removes the unsafe markup and keeps one paragraph of each block.
      */
@@ -59,6 +65,8 @@ final class Corpus
         'plain-text' => self::KEPT,
         'repeated-styles' => self::KEPT,
         'table' => self::KEPT,
+        'unsafe-comment' => self::CLEANED,
+        'widget-labels' => self::KEPT,
     ];
 
     /**
@@ -86,6 +94,8 @@ final class Corpus
             'plain-text' => str_repeat('Plain words without any markup, repeated to fill a long comment. ', 400),
             'repeated-styles' => self::styles(120, true),
             'table' => self::table(150),
+            'unsafe-comment' => self::unsafe(6),
+            'widget-labels' => self::labels(60),
             default => throw new InvalidArgumentException(
                 "Unknown document '{$name}'.",
             ),
@@ -132,6 +142,16 @@ final class Corpus
      */
     public static function purify(Purifier $purifier, string $name, string $html): string
     {
+        if ($name === 'widget-labels') {
+            $labels = [];
+
+            foreach (explode("\n", $html) as $label) {
+                $labels[] = $purifier->purify($label);
+            }
+
+            return implode("\n", $labels);
+        }
+
         return $name === 'document'
             ? $purifier->purifyDocument($html)
             : $purifier->purify($html);
@@ -164,6 +184,7 @@ final class Corpus
     public static function verify(string $name, string $html): void
     {
         $expected = match (self::OUTCOMES[$name] ?? throw new InvalidArgumentException("Unknown document '{$name}'.")) {
+            self::CLEANED => self::unsafeResult(6),
             self::DISCARDED => self::discardedResult(60),
             self::ESCAPED => htmlspecialchars($html, ENT_NOQUOTES),
             default => $html,
@@ -247,6 +268,24 @@ final class Corpus
     }
 
     /**
+     * Builds the short fragments of a page of widgets, one per line: button texts, badges and plain labels.
+     */
+    private static function labels(int $widgets): string
+    {
+        $labels = [];
+
+        for ($i = 1; $i <= $widgets; $i++) {
+            $labels[] = match ($i % 3) {
+                0 => "<strong>Save {$i}</strong> changes",
+                1 => "Item {$i} <span class=\"badge\">new</span>",
+                default => "Cancel {$i}",
+            };
+        }
+
+        return implode("\n", $labels);
+    }
+
+    /**
      * Builds paragraphs with links and images whose URLs differ.
      */
     private static function links(int $paragraphs): string
@@ -296,5 +335,37 @@ final class Corpus
         }
 
         return $html . '</tbody></table>';
+    }
+
+    /**
+     * Builds a short comment whose paragraphs carry a handler, an unsafe style and link, and a script.
+     */
+    private static function unsafe(int $paragraphs): string
+    {
+        $html = '';
+
+        for ($i = 1; $i <= $paragraphs; $i++) {
+            $html .= sprintf(
+                '<p onclick="track(%1$d)" style="position: fixed; color: #c00">Unsafe %1$d <a href="javascript:x()">'
+                . 'link</a></p><script>track(%1$d)</script>',
+                $i,
+            );
+        }
+
+        return $html;
+    }
+
+    /**
+     * Returns the markup that the default policy leaves of {@see unsafe()}.
+     */
+    private static function unsafeResult(int $paragraphs): string
+    {
+        $html = '';
+
+        for ($i = 1; $i <= $paragraphs; $i++) {
+            $html .= "<p style=\"color: #c00\">Unsafe {$i} <a>link</a></p>";
+        }
+
+        return $html;
     }
 }

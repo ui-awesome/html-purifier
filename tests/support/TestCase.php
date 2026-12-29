@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\htmlpurifier\tests\support;
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\htmlpurifier\{Policy, Purifier};
 
 /**
  * Base test case with the assertions that every purified fragment and document must meet.

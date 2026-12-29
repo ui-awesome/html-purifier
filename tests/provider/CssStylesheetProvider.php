@@ -417,6 +417,10 @@ final class CssStylesheetProvider
                 'p:lang(es), p:lang("fr-*", de)',
                 'p:lang(es), p:lang("fr-*", de)',
             ],
+            'language named like a pseudo-element' => [
+                'p:lang(before, after)',
+                'p:lang(before, after)',
+            ],
             'legacy pseudo-elements' => [
                 'a:before,a:AFTER,p:first-line,p:first-letter',
                 'a::before, a::after, p::first-line, p::first-letter',

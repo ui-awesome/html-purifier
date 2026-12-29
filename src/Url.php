@@ -249,9 +249,9 @@ final class Url
      *
      * A host matches itself only; a `*.example.com` entry matches every subdomain of `example.com` but not
      * `example.com`. Matching ignores case, a trailing dot and the port, so every port of an allowed host is allowed.
-     * Relative references still pass, and a URL resolved against the base must match. A URL with a non-ASCII host never matches, because no IDN normalization is done, so
-     * list internationalized domains in their punycode form. Schemes without a host, such as `mailto`, are not
-     * affected.
+     * Relative references still pass, and a URL resolved against the base must match. A URL with a non-ASCII host never
+     * matches, because no IDN normalization is done, so list internationalized domains in their punycode form. Schemes
+     * without a host, such as `mailto`, are not affected.
      *
      * @param array $hosts Hosts that replace the current allowlist; an empty array removes the restriction.
      * @param UrlKind|null $kind Kind the list applies to, or `null` for both.

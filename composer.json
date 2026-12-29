@@ -35,7 +35,7 @@
     },
     "require-dev": {
         "infection/infection": "^0.35",
-        "php-forge/coding-standard": "^0.3",
+        "php-forge/coding-standard": "^0.4",
         "phpbench/phpbench": "^1.7.1",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.2",

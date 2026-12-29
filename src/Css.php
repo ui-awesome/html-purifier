@@ -333,6 +333,8 @@ final class Css
     private bool $urls = false;
 
     /**
+     * Creates a sanitizer that accepts {@see DEFAULT_PROPERTIES} without `url()`, `!important` and custom properties.
+     *
      * @param Url $url Policy for the URLs of `url()`, which apply once {@see withUrls()} accepts them.
      */
     public function __construct(private readonly Url $url = new Url())

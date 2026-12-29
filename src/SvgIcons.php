@@ -14,8 +14,9 @@ use function strlen;
 /**
  * Turns inline SVG icons of untrusted markup into safe ones with the `ui-awesome/svg-sanitizer` package.
  *
- * An icon is written as XML, and the markup that the sanitizer returns for it is parsed as a new document, so nothing of
- * the untrusted tree is moved. One instance is used for all passes over the same markup and sanitizes equal icons once.
+ * An icon is written as XML, and the markup that the sanitizer returns for it is parsed as a new document, so nothing
+ * of the untrusted tree is moved. One instance is used for all passes over the same markup and sanitizes equal icons
+ * once.
  */
 final class SvgIcons
 {
@@ -40,9 +41,14 @@ final class SvgIcons
      * @phpstan-var array<string, string>
      */
     private array $icons = [];
+    /**
+     * Sanitizer of the `ui-awesome/svg-sanitizer` package, which decides what an icon keeps.
+     */
     private readonly Sanitizer $sanitizer;
 
     /**
+     * Prepares to sanitize all icons of the same markup, whose maximum length limits their growth.
+     *
      * @param int $maxLength Maximum length of the markup, in bytes.
      */
     public function __construct(private readonly int $maxLength)
@@ -78,9 +84,7 @@ final class SvgIcons
 
         $root = $icon === '' ? null : XMLDocument::createFromString($icon, LIBXML_NONET)->documentElement;
 
-        if ($root !== null) {
-            $root->removeAttribute('xmlns');
-        }
+        $root?->removeAttribute('xmlns');
 
         return $root;
     }

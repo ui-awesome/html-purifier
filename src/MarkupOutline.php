@@ -61,7 +61,8 @@ final class MarkupOutline
      */
     public const string TAG_REST = '(?:' . self::ANY_ATTRIBUTE . ')*+[ \t\n\f\r/]*+>';
     /**
-     * CDATA section without a sign that could start a tag, because HTML reads the section as a comment that ends sooner.
+     * CDATA section without a sign that could start a tag, because HTML reads the section as a comment that ends
+     * sooner.
      */
     private const string CDATA = '<!\[CDATA\[(?:[^\]<]++|\](?!\]>))*+\]\]>';
     /**
@@ -87,8 +88,8 @@ final class MarkupOutline
      *
      * The parser ignores most elements in a template that starts with a column, also the ones that hold raw text.
      */
-    private const string TEMPLATE = 'template' . self::END . self::ATTRIBUTES . '(?:[^<]++|<!--(?!-?>)(?:[^-]++|-(?!-!?>))*+'
-        . '--!?>|<(' . self::RAW_TEXT . ')' . self::END . self::ATTRIBUTES . '(?:[^<]++|<(?!/\g{-1}' . self::END . '|!--))*+'
+    private const string TEMPLATE = 'template' . self::END . self::ATTRIBUTES . '(?:[^<]++|' . self::WHOLE_COMMENT
+        . '|<(' . self::RAW_TEXT . ')' . self::END . self::ATTRIBUTES . '(?:[^<]++|<(?!/\g{-1}' . self::END . '|!--))*+'
         . '</\g{-1}[ \t\n\f\r]*+>|</?+(?!(?:col|template|' . self::RAW_TEXT . ')' . self::END . ')' . self::NAME
         . self::ATTRIBUTES . ')*+</template' . self::END;
     /**
@@ -113,6 +114,10 @@ final class MarkupOutline
         . '|(?<unfinished>/?[a-z].*+)'
         . ')~is';
     /**
+     * Comment with an end of its own, unlike `<!-->`.
+     */
+    private const string WHOLE_COMMENT = '<!--(?!-?>)(?:[^-]++|-(?!-!?>))*+--!?>';
+    /**
      * Element that holds text only, which makes no difference between markup and raw text.
      */
     private const string WHOLE_LEAF = self::END . self::ATTRIBUTES
@@ -120,8 +125,8 @@ final class MarkupOutline
     /**
      * MathML that only holds MathML.
      */
-    private const string WHOLE_MATHML = 'math' . self::END . self::ATTRIBUTES . '(?:[^<]++|<!--(?!-?>)(?:[^-]++|-(?!-!?>))*+'
-        . '--!?>|</?(?:maction|menclose|merror|mfenced|mfrac|mmultiscripts|mover|mpadded|mphantom|mprescripts|mroot|mrow'
+    private const string WHOLE_MATHML = 'math' . self::END . self::ATTRIBUTES . '(?:[^<]++|' . self::WHOLE_COMMENT
+        . '|</?(?:maction|menclose|merror|mfenced|mfrac|mmultiscripts|mover|mpadded|mphantom|mprescripts|mroot|mrow'
         . '|mspace|msqrt|mstyle|msub|msubsup|msup|mtable|mtd|mtr|munder|munderover|none|semantics)'
         . self::END . self::ATTRIBUTES . '|<(annotation|mi|mn|mo|ms|mtext)' . self::WHOLE_LEAF . ')*+</math[ \t\n\f\r]*+>';
     /**
@@ -132,8 +137,8 @@ final class MarkupOutline
     /**
      * SVG that only holds SVG.
      */
-    private const string WHOLE_SVG = 'svg' . self::END . self::ATTRIBUTES . '(?:[^<]++|<!--(?!-?>)(?:[^-]++|-(?!-!?>))*+'
-        . '--!?>|</?(?:a|animate|animatemotion|animatetransform|circle|clippath|defs|ellipse|fe[a-z]++|filter|g|image|line'
+    private const string WHOLE_SVG = 'svg' . self::END . self::ATTRIBUTES . '(?:[^<]++|' . self::WHOLE_COMMENT
+        . '|</?(?:a|animate|animatemotion|animatetransform|circle|clippath|defs|ellipse|fe[a-z]++|filter|g|image|line'
         . '|lineargradient|marker|mask|metadata|mpath|path|pattern|polygon|polyline|radialgradient|rect|set|stop|switch'
         . '|symbol|text|textpath|tspan|use|view)' . self::END . self::ATTRIBUTES
         . '|<(desc|script|style|title)' . self::WHOLE_LEAF . ')*+</svg[ \t\n\f\r]*+>';
@@ -164,6 +169,8 @@ final class MarkupOutline
     private int $rewritten = 0;
 
     /**
+     * Reduces markup to its outline, which the properties hold.
+     *
      * @param string $html Untrusted markup.
      *
      * @throws RuntimeException If PCRE gives up.
@@ -216,6 +223,14 @@ final class MarkupOutline
     }
 
     /**
+     * Replaces the signs that a well-formed name of a tag or an attribute cannot have.
+     */
+    private static function name(string $name): string
+    {
+        return strtr($name, '"\'<=', '____');
+    }
+
+    /**
      * Returns what the outline keeps of a token.
      *
      * @phpstan-param array<string|null> $token
@@ -247,7 +262,7 @@ final class MarkupOutline
 
         if (isset($token['name'], $token['rest'])) {
             return ($token['slash'] ?? '') === '/'
-                ? '</' . strtr($token['name'], '"\'<=', '____') . '>'
+                ? '</' . self::name($token['name']) . '>'
                 : $this->rewrite($token['name'], $token['rest']);
         }
 
@@ -267,12 +282,12 @@ final class MarkupOutline
             '~[ \t\n\f\r/]*+(?:([^ \t\n\f\r/>][^ \t\n\f\r/>=]*+)(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
             . '("[^"]*+"|\'[^\']*+\'|[^ \t\n\f\r>"\'][^ \t\n\f\r>]*+)?+)?+|>)~',
             static fn(array $attribute): string => isset($attribute[1])
-                ? ' ' . strtr($attribute[1], '"\'<=', '____') . '="' . strtr($attribute[2] ?? '', '"\'<>', '&_&&') . '"'
+                ? ' ' . self::name($attribute[1]) . '="' . strtr($attribute[2] ?? '', '"\'<>', '&_&&') . '"'
                 : '',
             $rest,
         );
 
-        return '<' . strtr($name, '"\'<=', '____') . $attributes . ' number=' . ++$this->rewritten . '>';
+        return '<' . self::name($name) . $attributes . ' number=' . ++$this->rewritten . '>';
     }
 
     /**

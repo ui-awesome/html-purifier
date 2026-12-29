@@ -681,6 +681,8 @@ final readonly class CssValue
     ];
 
     /**
+     * Selects whether values can contain `url()` and `var()`.
+     *
      * @param Url|null $url Policy for `url()`, or `null` to reject every `url()`.
      * @param bool $variables Whether `var()` is accepted.
      */

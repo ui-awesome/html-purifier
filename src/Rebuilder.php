@@ -53,18 +53,11 @@ final class Rebuilder
         'thead',
         'tr',
     ];
-    /**
-     * Characters that HTML shows as a space.
-     */
-    private const string WHITESPACE = " \t\n\f\r";
 
-    private readonly AttributeFilter $attributeFilter;
     /**
-     * Elements that start on a new line, as keys.
-     *
-     * @phpstan-var array<string, int>
+     * Filter for the attributes of the elements that stay.
      */
-    private readonly array $blocks;
+    private readonly AttributeFilter $attributeFilter;
     /**
      * Sanitizer of SVG icons, or `null` before the first one.
      */
@@ -89,15 +82,13 @@ final class Rebuilder
     private string $text = '';
 
     /**
+     * Prepares to rebuild the same markup in one or more passes with one policy.
+     *
      * @param Policy $policy Elements, attributes and values to keep.
      */
     public function __construct(private readonly Policy $policy)
     {
-        static $blocks = array_flip(Vocabulary::BLOCKS);
-
         $this->attributeFilter = new AttributeFilter($policy);
-
-        $this->blocks = $blocks;
     }
 
     /**
@@ -229,7 +220,7 @@ final class Rebuilder
 
         $name = $source->localName;
 
-        $isBlock = isset($this->blocks[$name]);
+        $isBlock = isset(Vocabulary::BLOCKS[$name]);
 
         if ($this->isUnwrapped($name, $level)) {
             if (in_array($name, Vocabulary::DROPPED, true)) {
@@ -334,7 +325,7 @@ final class Rebuilder
         $element = $level->element();
         $isIgnored = str_starts_with($this->text, "\n")
             && $element->firstChild === null
-            && in_array($element->localName, ['listing', 'pre', 'textarea'], true);
+            && in_array($element->localName, OutputLevel::PREFORMATTED, true);
 
         $element->append($isIgnored ? "\n{$this->text}" : $this->text);
 
@@ -407,7 +398,7 @@ final class Rebuilder
      */
     private function read(string $text): void
     {
-        if ($this->needsSeparator && !$this->isSeparated && strspn($text, self::WHITESPACE) === 0) {
+        if ($this->needsSeparator && !$this->isSeparated && strspn($text, AttributeFilter::WHITESPACE) === 0) {
             $this->text .= ' ';
             $this->isSeparated = true;
         }
@@ -416,7 +407,7 @@ final class Rebuilder
 
         if ($text !== '') {
             $this->text .= $text;
-            $this->isSeparated = strspn($text, self::WHITESPACE, -1) === 1;
+            $this->isSeparated = strspn($text, AttributeFilter::WHITESPACE, -1) === 1;
         }
     }
 

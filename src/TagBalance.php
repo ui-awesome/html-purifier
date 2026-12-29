@@ -7,7 +7,6 @@ namespace uiawesome\htmlpurifier;
 use RuntimeException;
 use uiawesome\htmlpurifier\exception\Message;
 
-use function array_flip;
 use function array_pop;
 use function count;
 use function end;
@@ -55,55 +54,60 @@ final class TagBalance
      */
     private const int ESCAPE_BYTES = 11;
     /**
-     * Elements that the parser opens again in the next block when they were left open.
+     * Elements that the parser opens again in the next block when they were left open, as keys.
      */
     private const array FORMATTING = [
-        'b',
-        'big',
-        'code',
-        'em',
-        'font',
-        'i',
-        'nobr',
-        's',
-        'small',
-        'strike',
-        'strong',
-        'tt',
-        'u',
+        'b' => true,
+        'big' => true,
+        'code' => true,
+        'em' => true,
+        'font' => true,
+        'i' => true,
+        'nobr' => true,
+        's' => true,
+        'small' => true,
+        'strike' => true,
+        'strong' => true,
+        'tt' => true,
+        'u' => true,
     ];
     /**
-     * Start tags that the parser ignores in the body, so that the text around them becomes one node.
+     * Start tags that the parser ignores in the body, as keys. The text around them becomes one node.
      */
-    private const array IGNORED = ['body', 'frame', 'head', 'html'];
+    private const array IGNORED = [
+        'body' => true,
+        'frame' => true,
+        'head' => true,
+        'html' => true,
+    ];
     /**
-     * Elements that do not interrupt the formatting elements around them.
+     * Elements that do not interrupt the formatting elements around them, as keys.
      */
     private const array INLINE = [
         ...self::FORMATTING,
-        'a',
-        'abbr',
-        'bdi',
-        'bdo',
-        'br',
-        'cite',
-        'data',
-        'del',
-        'dfn',
-        'img',
-        'input',
-        'ins',
-        'kbd',
-        'label',
-        'mark',
-        'q',
-        'samp',
-        'span',
-        'sub',
-        'sup',
-        'time',
-        'var',
-        'wbr',
+        'a' => true,
+        'abbr' => true,
+        'bdi' => true,
+        'bdo' => true,
+        'br' => true,
+        'cite' => true,
+        'data' => true,
+        'del' => true,
+        'dfn' => true,
+        'img' => true,
+        'input' => true,
+        'ins' => true,
+        'kbd' => true,
+        'label' => true,
+        'mark' => true,
+        'q' => true,
+        'samp' => true,
+        'span' => true,
+        'sub' => true,
+        'sup' => true,
+        'time' => true,
+        'var' => true,
+        'wbr' => true,
     ];
     /**
      * Maximum number of open elements that the parser walks through, added up over all tags.
@@ -159,8 +163,8 @@ final class TagBalance
         ],
     ];
     /**
-     * Comments, end tags of `p` and start tags that the parser ignores or adds somewhere else as long as it is not in the
-     * body. They do not start the body either.
+     * Comments, end tags of `p` and start tags that the parser ignores or adds somewhere else as long as it is not in
+     * the body. They do not start the body either.
      */
     private const array OUTSIDE_BODY = [
         '!--',
@@ -192,31 +196,37 @@ final class TagBalance
         'tr' => 2,
     ];
     /**
-     * Start tags that the parser drops in some places, such as a form in a form, or an image with this name in a table.
+     * Start tags that the parser drops in some places, as keys, such as a form in a form, or an image with this name in
+     * a table.
      */
-    private const array UNSURE = [...self::IGNORED, 'form', 'frameset', 'image', 'noscript'];
-    /**
-     * Elements without an end tag, also inside SVG and MathML.
-     */
-    private const array VOID = [
-        'br',
-        'embed',
-        'hr',
-        'img',
-        'meta',
+    private const array UNSURE = [
+        ...self::IGNORED,
+        'form' => true,
+        'frameset' => true,
+        'image' => true,
+        'noscript' => true,
     ];
     /**
-     * Elements without an end tag, outside SVG and MathML.
+     * Elements without an end tag, also inside SVG and MathML, as keys.
+     */
+    private const array VOID = [
+        'br' => true,
+        'embed' => true,
+        'hr' => true,
+        'img' => true,
+        'meta' => true,
+    ];
+    /**
+     * More elements without an end tag, only outside SVG and MathML, as keys.
      */
     private const array VOID_IN_HTML = [
-        ...self::VOID,
-        'area',
-        'base',
-        'input',
-        'link',
-        'source',
-        'track',
-        'wbr',
+        'area' => true,
+        'base' => true,
+        'input' => true,
+        'link' => true,
+        'source' => true,
+        'track' => true,
+        'wbr' => true,
     ];
 
     /**
@@ -228,21 +238,9 @@ final class TagBalance
      */
     private int $depth = 0;
     /**
-     * Elements that the parser opens again, as keys.
-     *
-     * @phpstan-var array<string, int>
-     */
-    private readonly array $formatting;
-    /**
      * Offset up to which a tag that is not well formed could hide other tags from the parser.
      */
     private int $hiddenUntil = 0;
-    /**
-     * Elements that do not interrupt the formatting elements around them, as keys.
-     *
-     * @phpstan-var array<string, int>
-     */
-    private readonly array $inline;
     /**
      * Number of tags so far that make the parser open formatting elements again.
      */
@@ -281,35 +279,17 @@ final class TagBalance
      * Innermost start tag without an end tag. The first one stands for the markup as a whole.
      */
     private OpenTag $top;
-    /**
-     * Start tags that the parser can drop, as keys.
-     *
-     * @phpstan-var array<string, int>
-     */
-    private readonly array $unsure;
-    /**
-     * Elements without an end tag, as keys.
-     *
-     * @phpstan-var array<string, int>
-     */
-    private readonly array $void;
 
     /**
+     * Matches the tags of an outline, and adds up what {@see copiedBytes()} and {@see mergedBytes()} return.
+     *
      * @param MarkupOutline $outline Tags to match.
      *
      * @throws RuntimeException If PCRE gives up, or the open elements exceed {@see MAX_NESTING}.
      */
     public function __construct(private readonly MarkupOutline $outline)
     {
-        $this->formatting = array_flip(self::FORMATTING);
-
-        $this->inline = array_flip(self::INLINE);
-
         $this->top = new OpenTag('', '', $this->interruptions);
-
-        $this->unsure = array_flip(self::UNSURE);
-
-        $this->void = array_flip($outline->isExact ? self::VOID_IN_HTML : self::VOID);
 
         Pattern::replace(
             '~(?<text>(?:[^<]++|<(?![a-z/!?]))++)|<(?:(?<slash>/?)(?<name>' . MarkupOutline::NAME . ')' . MarkupOutline::ATTRIBUTES
@@ -340,8 +320,8 @@ final class TagBalance
     /**
      * Returns the memory for the formatting elements that the parser opens again, in bytes.
      *
-     * The parser keeps up to three open elements with the same name and attributes, and one link, which is assumed to be
-     * the largest open one.
+     * The parser keeps up to three open elements with the same name and attributes, and one link, which is assumed to
+     * be the largest open one.
      *
      * @throws RuntimeException If PCRE gives up.
      */
@@ -423,7 +403,7 @@ final class TagBalance
         return match (true) {
             // The exact part has no other tag of this kind left, except in a table.
             $name !== 'table' && isset(self::TABLE_LEVELS[$name]) => $this->outline->isExact,
-            isset($this->unsure[$name]) => false,
+            isset(self::UNSURE[$name]) => false,
             // A template ignores end tags until it has another element.
             $this->templates > 0 && $name[0] === '/' => false,
             $this->isBetweenCells(), $this->offset < $this->hiddenUntil => false,
@@ -448,7 +428,7 @@ final class TagBalance
      */
     private function copies(OpenTag $open): int
     {
-        return isset($this->formatting[$open->name])
+        return isset(self::FORMATTING[$open->name])
             ? self::copyBytes($open->tag) * ($this->interruptions - $open->interruptions)
             : 0;
     }
@@ -568,7 +548,7 @@ final class TagBalance
     private function interrupts(string $name): bool
     {
         // A link ends the link before it, and so does `nobr`.
-        return $name === 'a' || $name === 'nobr' || !isset($this->inline[$name]);
+        return $name === 'a' || $name === 'nobr' || !isset(self::INLINE[$name]);
     }
 
     /**
@@ -580,7 +560,8 @@ final class TagBalance
     }
 
     /**
-     * Returns whether the parser surely reads the current tag or text: it is in the exact part of the outline, or ends it.
+     * Returns whether the parser surely reads the current tag or text: it is in the exact part of the outline, or ends
+     * it.
      */
     private function isSure(): bool
     {
@@ -619,7 +600,7 @@ final class TagBalance
 
         $end = Pattern::all('~\A' . MarkupOutline::TAG_REST . '~', $rest)[0] ?? null;
 
-        if ($end === null && ($name === 'a' || isset($this->formatting[$name]))) {
+        if ($end === null && ($name === 'a' || isset(self::FORMATTING[$name]))) {
             throw new RuntimeException(
                 Message::TAG_END_OUT_OF_REACH->getMessage($name),
             );
@@ -735,7 +716,7 @@ final class TagBalance
 
         $this->isOutsideBody = $this->isOutsideBody && !$this->startsBody($name);
 
-        if (in_array($name, self::IGNORED, true)) {
+        if (isset(self::IGNORED[$name])) {
             $this->pass($tag, false);
             $this->leave($tag);
 
@@ -748,7 +729,7 @@ final class TagBalance
 
         $this->pass($tag, $this->addsNode($name));
 
-        if (isset($this->void[$name])) {
+        if (isset(self::VOID[$name]) || ($this->outline->isExact && isset(self::VOID_IN_HTML[$name]))) {
             $this->hold(MarkupOutline::MARK);
         } else {
             $this->open($name, $tag);
@@ -807,7 +788,7 @@ final class TagBalance
                 $name === 'body'
                 || (
                     !isset(self::TABLE_LEVELS[$name])
-                    && !isset($this->unsure[$name])
+                    && !isset(self::UNSURE[$name])
                     && !in_array($name, self::OUTSIDE_BODY, true)
                 )
             );

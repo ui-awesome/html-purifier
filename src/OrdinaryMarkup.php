@@ -15,7 +15,8 @@ use function strlen;
  * - Every tag is well formed and has no more attributes than an element can have.
  * - Formatting elements and links are closed around text and other inline elements, so the parser never opens one of
  *   them again. Only a formatting element without attributes can hold links, which open it again.
- * - Tables hold nothing between their cells, and the cells are closed around text and inline elements, so no text moves.
+ * - Tables hold nothing between their cells, and the cells are closed around text and inline elements, so no text
+ *   moves.
  * - Elements that change how the parser reads what follows, or that it can ignore, do not occur.
  *
  * What is left for {@see TagBalance} to count is the nesting of the other elements and the text around end tags. Both

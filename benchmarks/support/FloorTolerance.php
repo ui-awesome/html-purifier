@@ -27,6 +27,8 @@ use function sprintf;
 final readonly class FloorTolerance implements TolerancePolicy
 {
     /**
+     * Creates a tolerance from the share of each metric and the floors of cycles and memory.
+     *
      * @param float $instructions Allowed share of instructions.
      * @param float $cycles Allowed share of cycles.
      * @param float $memory Allowed share of memory.

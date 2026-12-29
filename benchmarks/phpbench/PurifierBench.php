@@ -56,6 +56,9 @@ final class PurifierBench
      */
     private Purifier $purifier;
 
+    /**
+     * Creates the benchmark with a purifier that {@see prepare()} replaces for each case.
+     */
     public function __construct()
     {
         $this->purifier = new Purifier();

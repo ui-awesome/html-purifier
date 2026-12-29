@@ -12,6 +12,8 @@ use function strtolower;
 final readonly class CssNode
 {
     /**
+     * Describes a component value by its type, its decoded content and what it contains.
+     *
      * @param CssNodeType $type Kind of component value.
      * @param string $value Decoded content; its meaning depends on the type.
      * @param string $unit Unit of a number, empty for any other type.

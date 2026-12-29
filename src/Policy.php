@@ -25,8 +25,8 @@ use function strtolower;
  * Describes the elements, attributes and values that {@see Purifier} keeps.
  *
  * A new policy accepts rich text: sections, lists, tables, images, media and links, with `class`, `style`, `title`,
- * `role` and `aria-*` attributes. Forms, frames, style sheets, SVG icons, IDs and `data-*` attributes are off until their
- * method is called. Instances are immutable: every method returns a modified copy.
+ * `role` and `aria-*` attributes. Forms, frames, style sheets, SVG icons, IDs and `data-*` attributes are off until
+ * their method is called. Instances are immutable: every method returns a modified copy.
  *
  * @phpstan-type AttributeRule AttributeType|list<string>
  */
@@ -623,10 +623,10 @@ final class Policy
     /**
      * Returns a new instance that keeps static inline SVG icons.
      *
-     * The `ui-awesome/svg-sanitizer` package rebuilds each icon with its shapes, their paint and its labels, and decides
-     * alone which attributes stay: classes, IDs, links and inline styles are removed, whatever the policy allows for other
-     * elements. An icon without `width` and `height` attributes needs a size from the page. An icon that the package
-     * rejects is removed with its content, as every icon is by default.
+     * The `ui-awesome/svg-sanitizer` package rebuilds each icon with its shapes, their paint and its labels, and
+     * decides alone which attributes stay: classes, IDs, links and inline styles are removed, whatever the policy
+     * allows for other elements. An icon without `width` and `height` attributes needs a size from the page. An icon
+     * that the package rejects is removed with its content, as every icon is by default.
      *
      * @return self New instance that keeps SVG icons.
      */

@@ -14,6 +14,15 @@ use function in_array;
 final class OutputLevel
 {
     /**
+     * Elements that show whitespace as it is. The HTML parser ignores a line feed right after their start tag.
+     */
+    public const array PREFORMATTED = [
+        'listing',
+        'pre',
+        'textarea',
+    ];
+
+    /**
      * Elements that hide the elements around them from a tag, so that an element can hold another one of its kind.
      */
     private const array BARRIERS = [
@@ -23,14 +32,6 @@ final class OutputLevel
         'object',
         'td',
         'th',
-    ];
-    /**
-     * Elements that show whitespace as it is.
-     */
-    private const array PREFORMATTED = [
-        'listing',
-        'pre',
-        'textarea',
     ];
 
     /**
@@ -51,6 +52,8 @@ final class OutputLevel
     private self|null $parent;
 
     /**
+     * Opens a level for the content of an element, inside the closest level that has not ended.
+     *
      * @param Element $element Element of the output.
      * @param string $name Lowercase element name.
      * @param OutputLevel|null $parent Element around it, or `null` for the outermost one.

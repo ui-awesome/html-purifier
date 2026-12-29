@@ -140,6 +140,8 @@ final readonly class CssSelector
         . '(?:' . self::COMPOUND . self::PSEUDO_ELEMENT . '?+|' . self::PSEUDO_ELEMENT . ')\z~';
 
     /**
+     * Limits the selectors of one list to a container.
+     *
      * @param string $scope Class or ID selector of the container, or an empty string to write selectors unscoped.
      */
     private function __construct(private string $scope) {}
@@ -317,23 +319,21 @@ final readonly class CssSelector
      */
     private static function languages(array $nodes): string|null
     {
-        $languages = [];
+        return CssParser::list(
+            $nodes,
+            static function (array $language): string|null {
+                $language = CssParser::significant($language);
 
-        foreach (CssParser::split($nodes) as $part) {
-            $part = CssParser::significant($part);
+                $shape = self::shape($language);
+                $value = $language[0]->value ?? '';
 
-            if (preg_match('~\A[ies]\z~', self::shape($part)) !== 1) {
-                return null;
-            }
-
-            foreach ($part as $node) {
-                $languages[] = $node->type === CssNodeType::STRING
-                    ? CssEscape::string($node->value)
-                    : CssEscape::identifier($node->value);
-            }
-        }
-
-        return implode(', ', $languages);
+                return match (true) {
+                    $shape === 's' => CssEscape::string($value),
+                    preg_match('~\A[ie]\z~', $shape) === 1 => CssEscape::identifier($value),
+                    default => null,
+                };
+            },
+        );
     }
 
     /**
@@ -408,19 +408,10 @@ final readonly class CssSelector
      */
     private function list(array $nodes, string $pattern): string|null
     {
-        $selectors = [];
-
-        foreach (CssParser::split($nodes) as $part) {
-            $selector = $this->complex($part, $pattern);
-
-            if ($selector === null) {
-                return null;
-            }
-
-            $selectors[] = $selector;
-        }
-
-        return implode(', ', $selectors);
+        return CssParser::list(
+            $nodes,
+            fn(array $selector): string|null => $this->complex($selector, $pattern),
+        );
     }
 
     /**

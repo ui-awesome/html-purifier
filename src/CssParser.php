@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace uiawesome\htmlpurifier;
 
+use Closure;
+
 use function array_filter;
 use function array_values;
+use function implode;
 use function preg_match;
 use function strlen;
 use function strtolower;
@@ -98,9 +101,39 @@ final class CssParser
     private int $offset = 0;
 
     /**
+     * Starts to read a text that {@see parse()} has checked and preprocessed.
+     *
      * @param string $css Preprocessed UTF-8 text.
      */
     private function __construct(private readonly string $css) {}
+
+    /**
+     * Writes a comma-separated list whose parts must all be accepted.
+     *
+     * @param array $nodes Component values of the list.
+     * @param Closure $write Writes the component values between two commas, or returns `null` to reject them.
+     *
+     * @phpstan-param list<CssNode> $nodes
+     * @phpstan-param Closure(list<CssNode>): (string|null) $write
+     *
+     * @return string|null Written parts, or `null` if one is rejected.
+     */
+    public static function list(array $nodes, Closure $write): string|null
+    {
+        $parts = [];
+
+        foreach (self::split($nodes) as $part) {
+            $text = $write($part);
+
+            if ($text === null) {
+                return null;
+            }
+
+            $parts[] = $text;
+        }
+
+        return implode(', ', $parts);
+    }
 
     /**
      * Parses a text into component values.

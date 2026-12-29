@@ -38,6 +38,8 @@ final class PurifierBench
     private Purifier $purifier;
 
     /**
+     * Creates the benchmark with a purifier that {@see prepare()} replaces for each case.
+     *
      * @param Meter $meter Meter that pauses the count while the document is copied.
      */
     public function __construct(private readonly Meter $meter)

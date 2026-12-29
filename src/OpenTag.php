@@ -35,6 +35,8 @@ final class OpenTag
     public int $textTags = 0;
 
     /**
+     * Records a start tag at the place where it opens an element.
+     *
      * @param string $name Lowercase element name.
      * @param string $tag Start tag.
      * @param int $interruptions Number of tags before this one that made the parser open formatting elements again.

@@ -105,19 +105,10 @@ final class CssMedia
      */
     public static function sanitize(array $nodes): string|null
     {
-        $queries = [];
-
-        foreach (CssParser::split($nodes) as $part) {
-            $query = self::query($part, self::QUERY);
-
-            if ($query === null) {
-                return null;
-            }
-
-            $queries[] = $query;
-        }
-
-        return implode(', ', $queries);
+        return CssParser::list(
+            $nodes,
+            static fn(array $query): string|null => self::query($query, self::QUERY),
+        );
     }
 
     /**

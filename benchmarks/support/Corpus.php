@@ -51,7 +51,9 @@ final class Corpus
      */
     private const string KEPT = 'kept';
     /**
-     * @var array<string, string> Expected outcome of each document, keyed by its name.
+     * Expected outcome of each document, keyed by its name.
+     *
+     * @var array<string, string>
      */
     private const array OUTCOMES = [
         'article' => self::KEPT,

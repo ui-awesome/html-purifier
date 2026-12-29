@@ -28,6 +28,11 @@ use function trim;
 final class AttributeFilter
 {
     /**
+     * Characters that HTML treats as whitespace, in text and in attribute values.
+     */
+    public const string WHITESPACE = " \t\n\f\r";
+
+    /**
      * Link types that are safe on an untrusted link. `opener` gives the target access to the page and `me` claims that
      * the page and the target belong to the same person.
      */
@@ -62,10 +67,6 @@ final class AttributeFilter
      * Descriptor of a candidate: a width above zero or a density. A browser drops a candidate with any other one.
      */
     private const string SOURCE_DESCRIPTOR = '~\A(?:0*+[1-9]\d*+w|(?:\d++(?:\.\d++)?+|\.\d++)(?:[eE][+-]?+\d++)?+x)?+\z~';
-    /**
-     * Characters that HTML treats as whitespace in attribute values.
-     */
-    private const string WHITESPACE = " \t\n\f\r";
 
     /**
      * Sanitized declarations by the `style` value they come from.
@@ -84,6 +85,8 @@ final class AttributeFilter
     private array $rules = [];
 
     /**
+     * Applies the rules of one policy to all elements of the same markup.
+     *
      * @param Policy $policy Rules that the attributes must meet.
      */
     public function __construct(private readonly Policy $policy) {}
@@ -162,7 +165,7 @@ final class AttributeFilter
      */
     private static function controlName(string $value): string|null
     {
-        return in_array($value, ['', ...Vocabulary::FORM_MEMBERS], true)
+        return $value === '' || isset(FormMembers::NAMES[$value])
             ? null
             : $value;
     }
@@ -180,11 +183,11 @@ final class AttributeFilter
     }
 
     /**
-     * Returns a `#name` reference with the prefix of the policy.
+     * Returns a `#name` reference with the prefix of the policy, or `null` if the value is not one.
      */
     private function fragment(string $value): string|null
     {
-        $id = $this->id(substr($value, 1));
+        $id = str_starts_with($value, '#') ? $this->id(substr($value, 1)) : null;
 
         return $id === null
             ? null
@@ -281,9 +284,8 @@ final class AttributeFilter
     {
         // The URL sanitizer and the browser drop these characters as well.
         $reference = str_replace(["\t", "\n", "\r"], '', trim($value, "\x00..\x20"));
-        $fragment = str_starts_with($reference, '#') ? $this->fragment($reference) : null;
 
-        return $this->policy->url->sanitize($fragment ?? $value);
+        return $this->policy->url->sanitize($this->fragment($reference) ?? $value);
     }
 
     /**
@@ -317,7 +319,7 @@ final class AttributeFilter
             ),
             AttributeType::LENGTH => self::length($trimmed),
             AttributeType::LINK_TYPES => self::tokens($value, $this->linkType(...)),
-            AttributeType::MAP_REFERENCE => str_starts_with($value, '#') ? $this->fragment($value) : null,
+            AttributeType::MAP_REFERENCE => $this->fragment($value),
             AttributeType::MEDIA => self::matching(
                 $trimmed,
                 '~\A[a-z0-9 ():,.%+*/<>=-]++\z~i',

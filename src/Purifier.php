@@ -19,7 +19,7 @@ use function strlen;
  * the policy does not name can reach the output. The output is parsed and rebuilt again until it no longer changes,
  * which makes a second call return the same bytes. Instances are immutable and can be reused.
  */
-final class Purifier
+final readonly class Purifier
 {
     /**
      * Number of times that the markup is rebuilt while it changes.
@@ -30,15 +30,17 @@ final class Purifier
      */
     private const string OTHER_TAG = '~<(?!!DOCTYPE|/?(?:body|head|html|meta|title)[ >])~';
     /**
-     * Character that the parser or the serializer changes in text. Any other text is its own safe form, unless it is not
-     * valid UTF-8, for which the pattern fails.
+     * Character that the parser or the serializer changes in text. Any other text is its own safe form, unless it is
+     * not valid UTF-8, for which the pattern fails.
      */
     private const string SPECIAL_CHARACTER = '~[\0\r&<>\x{A0}]~u';
 
     /**
+     * Creates a purifier for one policy, which accepts rich text by default.
+     *
      * @param Policy $policy Elements, attributes and values to keep.
      */
-    public function __construct(private readonly Policy $policy = new Policy()) {}
+    public function __construct(private Policy $policy = new Policy()) {}
 
     /**
      * Returns the safe form of an HTML fragment.
@@ -94,8 +96,8 @@ final class Purifier
     /**
      * Returns whether the parser can read the markup within the limits.
      *
-     * Text without elements is cheap to parse and has no maximum length, so the escaped source is always accepted, also as
-     * the body of a document.
+     * Text without elements is cheap to parse and has no maximum length, so the escaped source is always accepted, also
+     * as the body of a document.
      */
     private function accepts(string $markup): bool
     {

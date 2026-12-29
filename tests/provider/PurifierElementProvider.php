@@ -261,9 +261,17 @@ final class PurifierElementProvider
     public static function text(): array
     {
         return [
+            'ampersand' => [
+                'a & b',
+                'a &amp; b',
+            ],
             'byte order mark is kept as a character' => [
                 "\u{FEFF}a",
                 "\u{FEFF}a",
+            ],
+            'carriage return' => [
+                "a\rb",
+                "a\nb",
             ],
             'cdata section' => [
                 'a<![CDATA[b]]>c',
@@ -293,6 +301,10 @@ final class PurifierElementProvider
                 '',
                 '',
             ],
+            'greater-than sign' => [
+                'a > b',
+                'a &gt; b',
+            ],
             'invalid utf-8' => [
                 "a\xFFb\xC3",
                 "a\u{FFFD}b\u{FFFD}",
@@ -321,6 +333,10 @@ final class PurifierElementProvider
                 "a\u{A0}b&nbsp;c",
                 'a&nbsp;b&nbsp;c',
             ],
+            'no-break space without a reference' => [
+                "a\u{A0}b",
+                'a&nbsp;b',
+            ],
             'null character' => [
                 "a\0b",
                 'ab',
@@ -344,6 +360,10 @@ final class PurifierElementProvider
             'text only' => [
                 'a b',
                 'a b',
+            ],
+            'text with quotes, control characters and other spaces' => [
+                "\n\t\f\x01\x7F\"a'\u{85}\u{2028}\u{10FFFF}\n",
+                "\n\t\f\x01\x7F\"a'\u{85}\u{2028}\u{10FFFF}\n",
             ],
         ];
     }

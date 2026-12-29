@@ -29,6 +29,11 @@ final class Purifier
      * Tag that {@see purifyDocument()} does not write around plain text.
      */
     private const string OTHER_TAG = '~<(?!!DOCTYPE|/?(?:body|head|html|meta|title)[ >])~';
+    /**
+     * Character that the parser or the serializer changes in text. Any other text is its own safe form, unless it is not
+     * valid UTF-8, for which the pattern fails.
+     */
+    private const string SPECIAL_CHARACTER = '~[\0\r&<>\x{A0}]~u';
 
     /**
      * @param Policy $policy Elements, attributes and values to keep.
@@ -58,10 +63,12 @@ final class Purifier
             );
         }
 
-        return $this->stabilize(
-            $html,
-            static fn(Rebuilder $rebuilder, string $markup): string => $rebuilder->fragment($markup),
-        );
+        return preg_match(self::SPECIAL_CHARACTER, $html) === 0
+            ? $html
+            : $this->stabilize(
+                $html,
+                static fn(Rebuilder $rebuilder, string $markup): string => $rebuilder->fragment($markup),
+            );
     }
 
     /**

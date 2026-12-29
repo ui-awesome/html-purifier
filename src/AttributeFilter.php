@@ -76,6 +76,12 @@ final class AttributeFilter
      * @phpstan-var array<string, string>
      */
     private array $declarations = [];
+    /**
+     * Attribute rules by the name of the element that they apply to.
+     *
+     * @phpstan-var array<string, array<string, AttributeType|list<string>|null>>
+     */
+    private array $rules = [];
 
     /**
      * @param Policy $policy Rules that the attributes must meet.
@@ -112,7 +118,9 @@ final class AttributeFilter
      */
     private function allowed(Element $element, string $name, array &$ids): array
     {
-        $rules = $this->policy->attributeRules($name);
+        if (!isset($this->rules[$name])) {
+            $this->rules[$name] = $this->policy->attributeRules($name);
+        }
 
         $kept = [];
 
@@ -120,7 +128,7 @@ final class AttributeFilter
             // Each read of a DOM property builds a new string, so the name is read once.
             $attributeName = $attribute->name;
 
-            $rule = self::rule($rules, $attributeName);
+            $rule = self::rule($this->rules[$name], $attributeName);
 
             $value = match (true) {
                 $rule === null => null,
@@ -144,7 +152,9 @@ final class AttributeFilter
             }
         }
 
-        return $this->secureLink($kept);
+        return isset($kept['href']) || isset($kept['rel']) || isset($kept['target'])
+            ? $this->secureLink($kept)
+            : $kept;
     }
 
     /**
@@ -356,8 +366,9 @@ final class AttributeFilter
     private function secureLink(array $attributes): array
     {
         $types = self::split($attributes['rel'] ?? '');
+        $marksLinks = $this->policy->linkRel !== [] || $this->policy->linkTarget !== null;
 
-        if (isset($attributes['href']) && $this->policy->isExternal($attributes['href'])) {
+        if ($marksLinks && isset($attributes['href']) && $this->policy->isExternal($attributes['href'])) {
             $types = [
                 ...$types,
                 ...$this->policy->linkRel,
@@ -418,7 +429,9 @@ final class AttributeFilter
             }
         }
 
-        return $candidates === [] ? null : implode(', ', $candidates);
+        return $candidates === []
+            ? null
+            : implode(', ', $candidates);
     }
 
     /**

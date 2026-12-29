@@ -192,6 +192,13 @@ final class PurifierLinkProvider
                 '<a href="https://a.example/">a</a><a href="/b" rel="me">b</a>',
                 '<a href="https://a.example/" rel="me">a</a><a href="/b" rel="me">b</a>',
             ],
+            'link without a URL' => [
+                static fn(Policy $policy): Policy => $policy
+                    ->withLinkRel('nofollow')
+                    ->withLinkTarget('_blank'),
+                '<a rel="tag">a</a><a target="_self">b</a>',
+                '<a rel="tag">a</a><a target="_self">b</a>',
+            ],
             'links resolved against a base are external unless listed' => [
                 static fn(Policy $policy): Policy => $policy
                     ->withUrl(new Url()->withBase('https://a.example/x/'))

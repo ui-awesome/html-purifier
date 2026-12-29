@@ -35,6 +35,12 @@ final class MarkupOutline
     public const string ANY_ATTRIBUTE = '[ \t\n\f\r/]*+[^ \t\n\f\r/>][^ \t\n\f\r/>=]*+(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
         . '(?:"[^"]*+"|\'[^\']*+\'|[^ \t\n\f\r>"\'][^ \t\n\f\r>]*+|(?=>))|(?![ \t\n\f\r]*+=))';
     /**
+     * Well-formed attribute. Quotes and angle brackets are only accepted where a tokenizer reads them the same way in
+     * every state.
+     */
+    public const string ATTRIBUTE = '[ \t\n\f\r/]*+[^ \t\n\f\r"\'<>/=]++(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
+        . '(?:"[^"<>]*+"|\'[^\'<>]*+\'|[^ \t\n\f\r"\'<>=`]++))?+';
+    /**
      * Rest of a well-formed start tag after its name.
      */
     public const string ATTRIBUTES = '(?:' . self::ATTRIBUTE . ')*+[ \t\n\f\r/]*+>';
@@ -54,12 +60,6 @@ final class MarkupOutline
      * Rest of any start tag after its name, as a tokenizer reads it between tags.
      */
     public const string TAG_REST = '(?:' . self::ANY_ATTRIBUTE . ')*+[ \t\n\f\r/]*+>';
-    /**
-     * Well-formed attribute. Quotes and angle brackets are only accepted where a tokenizer reads them the same way in
-     * every state.
-     */
-    private const string ATTRIBUTE = '[ \t\n\f\r/]*+[^ \t\n\f\r"\'<>/=]++(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+'
-        . '(?:"[^"<>]*+"|\'[^\'<>]*+\'|[^ \t\n\f\r"\'<>=`]++))?+';
     /**
      * CDATA section without a sign that could start a tag, because HTML reads the section as a comment that ends sooner.
      */

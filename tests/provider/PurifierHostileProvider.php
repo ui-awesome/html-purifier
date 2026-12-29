@@ -134,6 +134,34 @@ final class PurifierHostileProvider
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function recognized(): iterable
+    {
+        yield 'attributes' => [
+            '<p a b c d e f g h i j k l m n o p>',
+        ];
+        yield 'elements' => [
+            '<b></b>',
+        ];
+        yield 'elements that never close' => [
+            '<q>',
+        ];
+        yield 'empty style sheets and end tags' => [
+            '<style a></style>' . str_repeat('</p>', 13),
+        ];
+        yield 'end tags' => [
+            '</p>',
+        ];
+        yield 'links in a formatting element' => [
+            '<strong>' . str_repeat('<a></a>', 2_000) . '</strong>',
+        ];
+        yield 'table parts' => [
+            '<table>' . str_repeat('</tr>', 100) . '</table>',
+        ];
+    }
+
+    /**
      * Repeats a pattern, replacing `~` with a new number each time.
      */
     private static function repeat(string $pattern, int $count): string

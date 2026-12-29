@@ -24,6 +24,11 @@ use function strlen;
 final class ParserLoad
 {
     /**
+     * Maximum number of attributes in a tag, and in all `html` and `body` tags together, whose attributes the parser
+     * collects in one element.
+     */
+    public const int MAX_ATTRIBUTES = 255;
+    /**
      * Attribute, from the whitespace before its name to its value.
      */
     private const string ATTRIBUTE = '[ \t\n\f\r/]*+' . self::NAME . self::VALUE;
@@ -43,11 +48,6 @@ final class ParserLoad
      * Memory of the text after an end tag, in bytes.
      */
     private const int END_TAG_BYTES = 600;
-    /**
-     * Maximum number of attributes in a tag, and in all `html` and `body` tags together, whose attributes the parser
-     * collects in one element.
-     */
-    private const int MAX_ATTRIBUTES = 255;
     /**
      * Maximum memory for the parsed markup, in bytes.
      */
@@ -78,6 +78,14 @@ final class ParserLoad
      * @return bool `true` if the markup must not be parsed, `false` otherwise.
      */
     public static function isExcessive(string $html): bool
+    {
+        return !OrdinaryMarkup::matches($html) && self::exceedsLimits($html);
+    }
+
+    /**
+     * Returns whether the markup exceeds a limit, or cannot be measured.
+     */
+    private static function exceedsLimits(string $html): bool
     {
         try {
             $outline = new MarkupOutline($html);

@@ -35,6 +35,10 @@ final class TagBalanceProvider
             '<div><b></div><p>',
             2 * 387,
         ];
+        yield 'comment that could hide the end tag of a formatting element' => [
+            '<select><p><b><!--</b><p>',
+            2 * 387,
+        ];
         yield 'end tags without a start tag' => [
             '<b></x></i>',
             2 * 387,

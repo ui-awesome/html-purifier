@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace uiawesome\htmlpurifier\tests;
 
 use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
-use uiawesome\htmlpurifier\{ParserLoad, Policy, Purifier};
+use ReflectionMethod;
+use uiawesome\htmlpurifier\{OrdinaryMarkup, ParserLoad, Policy, Purifier};
 use uiawesome\htmlpurifier\tests\provider\PurifierHostileProvider;
 use uiawesome\htmlpurifier\tests\support\TestCase;
 
 use function hrtime;
+use function intdiv;
 use function memory_get_peak_usage;
 use function memory_get_usage;
 use function memory_reset_peak_usage;
+use function str_repeat;
+use function strlen;
 
 /**
  * Tests for the time and memory that {@see Purifier} needs for hostile markup.
@@ -49,6 +53,24 @@ final class PurifierHostileTest extends TestCase
         self::assertBounded(
             new Purifier(),
             $html,
+        );
+    }
+
+    /**
+     * Skipping the measurement must not let anything reach the parser that the measurement would refuse.
+     */
+    #[DataProviderExternal(PurifierHostileProvider::class, 'recognized')]
+    public function testMeasurementAcceptsTheLargestRecognizedMarkup(string $unit): void
+    {
+        $html = str_repeat($unit, intdiv(OrdinaryMarkup::MAX_BYTES, strlen($unit)));
+
+        self::assertTrue(
+            OrdinaryMarkup::matches($html),
+            'The markup must be recognized.',
+        );
+        self::assertFalse(
+            new ReflectionMethod(ParserLoad::class, 'exceedsLimits')->invoke(null, $html),
+            'The measured markup must be accepted, too.',
         );
     }
 

@@ -93,9 +93,11 @@ final class Rebuilder
      */
     public function __construct(private readonly Policy $policy)
     {
+        static $blocks = array_flip(Vocabulary::BLOCKS);
+
         $this->attributeFilter = new AttributeFilter($policy);
 
-        $this->blocks = array_flip(Vocabulary::BLOCKS);
+        $this->blocks = $blocks;
     }
 
     /**
@@ -167,31 +169,32 @@ final class Rebuilder
      */
     private function addContent(Element $source, HTMLDocument $document, Element $target): void
     {
-        $stack = [[$source->firstChild, new OutputLevel($target, 'body'), Edge::INLINE]];
+        $stack = [];
 
-        while ($stack !== []) {
-            [$node, $level, $edge] = array_pop($stack);
+        $node = $source->firstChild;
+        $level = new OutputLevel($target, 'body');
+        $edge = Edge::INLINE;
 
+        while (true) {
             if ($node === null) {
                 $this->addText($level);
                 $this->separate($edge);
 
+                if ($stack === []) {
+                    return;
+                }
+
+                [$node, $level, $edge] = array_pop($stack);
+
                 continue;
             }
 
-            $stack[] = [$node->nextSibling, $level, $edge];
+            $inner = null;
 
             if ($node instanceof Text) {
                 $this->read($node->data);
             } elseif ($node instanceof Element && $node->namespaceURI === self::HTML_NAMESPACE) {
                 $inner = $this->addElement($node, $document, $level);
-
-                if ($inner !== null) {
-                    $stack[] = [
-                        $node->firstChild,
-                        ...$inner,
-                    ];
-                }
             } elseif (
                 $node instanceof Element
                 && $this->policy->allowsElement('svg')
@@ -199,6 +202,17 @@ final class Rebuilder
             ) {
                 $this->addIcon($node, $document, $level->current());
             }
+
+            if ($inner === null) {
+                $node = $node->nextSibling;
+
+                continue;
+            }
+
+            $stack[] = [$node->nextSibling, $level, $edge];
+
+            $node = $node->firstChild;
+            [$level, $edge] = $inner;
         }
     }
 
@@ -357,7 +371,7 @@ final class Rebuilder
      */
     private static function createBody(HTMLDocument $document): Element
     {
-        return self::create($document, self::create($document, $document, 'html'), 'body');
+        return self::create($document, $document, 'body');
     }
 
     /**

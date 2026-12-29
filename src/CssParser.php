@@ -65,21 +65,22 @@ final class CssParser
      */
     private const string STRING = '"(?:[^"\\\\\n]|\\\\.)*+"|\'(?:[^\'\\\\\n]|\\\\.)*+\'';
     /**
-     * Next token of the text. A comment matches without a group.
+     * Next token of the text, marked with its kind. The first group is its content without the signs around it, and the
+     * second one the unit of a number.
      */
-    private const string TOKEN = '~\G(?:'
-        . '(?<space>[ \t\n]++)'
-        . '|/\*.*?\*/'
-        . '|(?<string>' . self::STRING . ')'
-        . '|(?<invalid>/\*.*+|["\'](?:[^\\\\\n]|\\\\.)*+)'
-        . '|(?<number>[-+]?+(?:[0-9]++(?:\.[0-9]++)?+|\.[0-9]++)(?:[eE][-+]?+[0-9]++)?+)'
-        . '(?<unit>%|' . self::IDENTIFIER . ')?+'
-        . '|(?<wrapper><!--|-->)'
-        . '|@(?<at>' . self::IDENTIFIER . ')'
-        . '|\#(?:(?<id>' . self::IDENTIFIER . ')|(?<hash>' . self::NAME . '++))'
-        . '|(?<function>' . self::IDENTIFIER . ')\('
-        . '|(?<name>' . self::IDENTIFIER . ')'
-        . '|(?<delimiter>.)'
+    private const string TOKEN = '~\G(?|'
+        . '[ \t\n]++(*:space)'
+        . '|/\*.*?\*/(*:comment)'
+        . '|(' . self::STRING . ')(*:string)'
+        . '|(?:/\*.*+|["\'](?:[^\\\\\n]|\\\\.)*+)(*:invalid)'
+        . '|([-+]?+(?:[0-9]++(?:\.[0-9]++)?+|\.[0-9]++)(?:[eE][-+]?+[0-9]++)?+)(%|' . self::IDENTIFIER . ')?+(*:number)'
+        . '|(?:<!--|-->)(*:wrapper)'
+        . '|@(' . self::IDENTIFIER . ')(*:at)'
+        . '|\#(' . self::IDENTIFIER . ')(*:id)'
+        . '|\#(' . self::NAME . '++)(*:hash)'
+        . '|(' . self::IDENTIFIER . ')\((*:function)'
+        . '|(' . self::IDENTIFIER . ')(*:name)'
+        . '|(.)(*:delimiter)'
         . ')~s';
     /**
      * Rest of a `url()` after its opening parenthesis: its string, its unquoted URL or, without a group, the remnants
@@ -214,55 +215,48 @@ final class CssParser
     /**
      * Creates the node of a token, with the content that follows it for a block or function.
      *
-     * @param array $token Groups of {@see TOKEN}.
+     * @param array $token Match of {@see TOKEN}.
      * @param int $depth Number of levels that can still be opened.
      *
-     * @phpstan-param array<string|null> $token
+     * @phpstan-param array<string> $token
      *
      * @return CssNode|null Node, or `null` for a comment.
      */
     private function node(array $token, int $depth): CssNode|null
     {
-        $delimiter = $token['delimiter'] ?? '';
+        $content = $token[1] ?? '';
 
-        return match (true) {
-            isset($token['space']) => new CssNode(CssNodeType::WHITESPACE),
-            isset($token['string']) => self::quoted(CssNodeType::STRING, $token['string']),
-            isset($token['invalid']) => new CssNode(CssNodeType::INVALID),
-            isset($token['number']) => new CssNode(
-                CssNodeType::NUMBER,
-                $token['number'],
-                strtolower(CssEscape::decode($token['unit'] ?? '')),
-            ),
-            isset($token['wrapper']) => new CssNode(CssNodeType::WRAPPER),
-            isset($token['at']) => new CssNode(
+        return match ($token['MARK'] ?? '') {
+            'at' => new CssNode(
                 CssNodeType::AT_KEYWORD,
-                strtolower(CssEscape::decode($token['at'])),
+                strtolower(CssEscape::decode($content)),
             ),
-            isset($token['id']) => new CssNode(
-                CssNodeType::ID,
-                CssEscape::decode($token['id']),
-            ),
-            isset($token['hash']) => new CssNode(
+            'comment' => null,
+            'function' => $this->function(strtolower(CssEscape::decode($content)), $depth),
+            'hash' => new CssNode(
                 CssNodeType::HASH,
-                CssEscape::decode($token['hash']),
+                CssEscape::decode($content),
             ),
-            isset($token['function']) => $this->function(strtolower(CssEscape::decode($token['function'])), $depth),
-            isset($token['name']) => new CssNode(
+            'id' => new CssNode(
+                CssNodeType::ID,
+                CssEscape::decode($content),
+            ),
+            'invalid' => new CssNode(CssNodeType::INVALID),
+            'name' => new CssNode(
                 CssNodeType::IDENTIFIER,
-                CssEscape::decode($token['name']),
+                CssEscape::decode($content),
             ),
-            isset(self::CLOSERS[$delimiter]) => $this->nested(
-                CssNodeType::BLOCK,
-                $delimiter,
-                self::CLOSERS[$delimiter],
-                $depth,
+            'number' => new CssNode(
+                CssNodeType::NUMBER,
+                $content,
+                strtolower(CssEscape::decode($token[2] ?? '')),
             ),
-            $delimiter !== '' => new CssNode(
-                CssNodeType::DELIMITER,
-                $delimiter,
-            ),
-            default => null,
+            'space' => new CssNode(CssNodeType::WHITESPACE),
+            'string' => self::quoted(CssNodeType::STRING, $content),
+            'wrapper' => new CssNode(CssNodeType::WRAPPER),
+            default => isset(self::CLOSERS[$content])
+                ? $this->nested(CssNodeType::BLOCK, $content, self::CLOSERS[$content], $depth)
+                : new CssNode(CssNodeType::DELIMITER, $content),
         };
     }
 
@@ -280,10 +274,12 @@ final class CssParser
     {
         $nodes = [];
 
-        while (preg_match(self::TOKEN, $this->css, $token, PREG_UNMATCHED_AS_NULL, $this->offset) === 1) {
-            $this->offset += strlen($token[0]);
+        while (preg_match(self::TOKEN, $this->css, $token, offset: $this->offset) === 1) {
+            $text = $token[0] ?? '';
 
-            if (($token['delimiter'] ?? '') === $closer) {
+            $this->offset += strlen($text);
+
+            if ($text === $closer) {
                 return [$nodes, true];
             }
 

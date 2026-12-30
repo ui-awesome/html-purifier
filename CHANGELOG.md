@@ -6,7 +6,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## 0.2.0 Under development
 
-- refactor!: rename the namespace to `uiawesome\html\purifier` and require `ui-awesome/svg-sanitizer` `^0.3`; see `UPGRADE.md`.
+- refactor!: rename the namespace to `uiawesome\html\purifier` and require `ui-awesome/svg-sanitizer` `^0.3`.
 
 ## 0.1.0 December 29, 2026
 

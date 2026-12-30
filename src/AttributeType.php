@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 /**
  * Represents the grammar that the value of an allowed attribute must match.

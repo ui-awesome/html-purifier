@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\UrlBaseProvider;
-use uiawesome\htmlpurifier\{Url, UrlKind};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\UrlBaseProvider;
+use uiawesome\html\purifier\{Url, UrlKind};
 
 /**
  * Unit tests for the reference resolution of {@see Url} against a base URL.

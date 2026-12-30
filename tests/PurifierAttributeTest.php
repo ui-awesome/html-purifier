@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\tests\provider\PurifierAttributeProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\Purifier;
+use uiawesome\html\purifier\tests\provider\PurifierAttributeProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 /**
  * Unit tests for the attribute names and values that {@see Purifier} keeps with the default policy.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 /**
  * Represents what a URL is used for, which decides the schemes it may use.

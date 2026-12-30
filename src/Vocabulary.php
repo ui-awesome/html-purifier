@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 /**
  * Defines the elements and attributes that {@see Policy} starts from, and the names that no policy can allow.

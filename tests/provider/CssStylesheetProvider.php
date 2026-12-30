@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\CssStylesheetTest;
+use uiawesome\html\purifier\tests\CssStylesheetTest;
 
 /**
  * Data provider for {@see CssStylesheetTest} test cases.

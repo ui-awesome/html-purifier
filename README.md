@@ -40,7 +40,7 @@
 ### Installation
 
 ```bash
-composer require ui-awesome/html-purifier:^0.1
+composer require ui-awesome/html-purifier:^0.2
 ```
 
 The package requires PHP `8.4` or later with the `dom` extension. Its only runtime dependency is
@@ -52,8 +52,8 @@ An application stores comments that its users write in a rich text editor and re
 one carries event handlers, a script, a `javascript:` link and a style that would cover the page.
 
 ```php
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $comment = <<<HTML
 <h2 onclick="track()">Trip report</h2>
@@ -114,8 +114,8 @@ takes a whole document and returns one, with its `<!DOCTYPE html>`, character se
 A `Policy` names what survives. Every method returns a modified copy, so a policy can be shared.
 
 ```php
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $policy = (new Policy())
     ->withIds('user-')
@@ -191,6 +191,31 @@ limit them with `Policy::withClasses()`.
 Purified markup belongs in the content of an element of an HTML page. Purify again after any change made by code that
 handles untrusted data, and do not place the result inside an attribute, a script or a style sheet.
 
+## Benchmark
+
+[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-purifier/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-purifier/actions/workflows/benchmark.yml)
+[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-purifier/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-purifier/actions/workflows/benchmark.yml)
+
+Version `0.2.0` against `0.1.0`, on the same inputs. Both ran on one Ryzen 5 5600X with PHP `8.6.0`, OPcache enabled and
+JIT disabled. Time is the PHPBench mode of ten iterations; instructions are counted by Tally under Valgrind and do not
+depend on the load of the machine.
+
+| Workload                                    | `0.1.0` (µs) | `0.2.0` (µs) |  Time | Instructions |
+| ------------------------------------------- | -----------: | -----------: | ----: | -----------: |
+| Article of 38 KiB                           |        5,692 |        5,745 | +0.9% |        +0.0% |
+| Whole document with a style sheet, 2.5 KiB  |          975 |          961 | -1.5% |        +0.0% |
+| Comment of 398 bytes                        |           88 |           87 | -0.5% |        +0.0% |
+| 60 short fragments of a page of widgets     |          549 |          545 | -0.8% |        +0.0% |
+| 120 paragraphs with links and images        |        4,925 |        4,865 | -1.2% |        -0.0% |
+| 120 paragraphs with different inline styles |        4,486 |        4,529 | +1.0% |        -0.1% |
+| Editor export of 16 KiB, mostly discarded   |        2,070 |        2,045 | -1.2% |        +0.0% |
+| Comment with unsafe content, two passes     |          195 |          193 | -1.5% |        +0.0% |
+
+Each row is one purified input, or one batch of fragments, with the same output in both versions. `0.2.0` renames the
+namespace and changes nothing else in the code, so the instruction counts stay the same and the time differences are
+noise. See the [methodology and results](https://github.com/ui-awesome/html-purifier/blob/main/docs/benchmark.md) for
+all 13 cases and what the numbers do not show.
+
 ## Documentation
 
 Practical guides for purifying untrusted HTML and for the package's development checks.
@@ -199,6 +224,8 @@ Practical guides for purifying untrusted HTML and for the package's development 
 - ⚙️ [Configuration guide](https://github.com/ui-awesome/html-purifier/blob/main/docs/configuration.md)
 - 💡 [Usage examples](https://github.com/ui-awesome/html-purifier/blob/main/docs/examples.md)
 - 🧪 [Testing guide](https://github.com/ui-awesome/html-purifier/blob/main/docs/testing.md)
+- 📊 [Benchmark](https://github.com/ui-awesome/html-purifier/blob/main/docs/benchmark.md)
+- 🔄 [Upgrade guide](UPGRADE.md)
 
 ## Package information
 
@@ -216,11 +243,6 @@ Practical guides for purifying untrusted HTML and for the package's development 
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ui-awesome/html-purifier/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/ui-awesome/html-purifier)
 [![Zizmor](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-purifier/security.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/ui-awesome/html-purifier/actions/workflows/security.yml)
-
-## Benchmarks
-
-[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-purifier/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-purifier/actions/workflows/benchmark.yml)
-[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-purifier/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-purifier/actions/workflows/benchmark.yml)
 
 ## Built with AI
 

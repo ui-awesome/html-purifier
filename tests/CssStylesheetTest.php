@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\Css;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\CssStylesheetProvider;
+use uiawesome\html\purifier\Css;
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\CssStylesheetProvider;
 
 use function str_repeat;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 use InvalidArgumentException;
-use uiawesome\htmlpurifier\exception\Message;
+use uiawesome\html\purifier\exception\Message;
 
 use function array_fill_keys;
 use function array_filter;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\MarkupOutline;
-use uiawesome\htmlpurifier\tests\provider\MarkupOutlineProvider;
+use uiawesome\html\purifier\MarkupOutline;
+use uiawesome\html\purifier\tests\provider\MarkupOutlineProvider;
 
 use function str_replace;
 

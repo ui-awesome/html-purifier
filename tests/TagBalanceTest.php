@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\{MarkupOutline, TagBalance};
-use uiawesome\htmlpurifier\tests\provider\TagBalanceProvider;
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\{MarkupOutline, TagBalance};
+use uiawesome\html\purifier\tests\provider\TagBalanceProvider;
 
 use function str_repeat;
 

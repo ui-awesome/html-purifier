@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\{Policy, Purifier, Url, UrlKind};
-use uiawesome\htmlpurifier\tests\provider\PurifierMediaProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{Policy, Purifier, Url, UrlKind};
+use uiawesome\html\purifier\tests\provider\PurifierMediaProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 use function array_map;
 use function implode;

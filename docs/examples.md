@@ -15,8 +15,8 @@ without content such as `img`, which disappear.
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withOnlyElements('p', 'b', 'i', 'a', 'br'));
 
@@ -33,10 +33,10 @@ The `Url` of a policy decides which links and resources are accepted. Host rules
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
+use uiawesome\html\purifier\Url;
+use uiawesome\html\purifier\UrlKind;
 
 $url = (new Url())
     ->withNavigationSchemes([...Url::DEFAULT_NAVIGATION_SCHEMES, 'tg', 'sip'])
@@ -62,8 +62,8 @@ echo $purifier->purify(
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\html\purifier\Url;
+use uiawesome\html\purifier\UrlKind;
 
 $url = new Url();
 
@@ -94,11 +94,11 @@ that load a resource are removed.
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Css;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\Url;
-use uiawesome\htmlpurifier\UrlKind;
+use uiawesome\html\purifier\Css;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
+use uiawesome\html\purifier\Url;
+use uiawesome\html\purifier\UrlKind;
 
 $css = new Css();
 
@@ -139,8 +139,8 @@ element that carries the scope class.
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withStyleBlocks('.user-content'));
 
@@ -172,8 +172,8 @@ navigation hosts of the `Url` as well when forms must only post to the applicati
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withForms());
 
@@ -195,9 +195,9 @@ ones that are safe in untrusted content.
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\AttributeType;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\AttributeType;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $policy = (new Policy())
     ->withElements('oembed')
@@ -221,8 +221,8 @@ its class, its handler and its script are removed, and an icon with nothing left
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withSvgIcons());
 
@@ -245,8 +245,8 @@ style sheet has the document to itself.
 
 declare(strict_types=1);
 
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withStyleBlocks());
 

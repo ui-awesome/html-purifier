@@ -31,7 +31,7 @@
     "require": {
         "php": "^8.4",
         "ext-dom": "*",
-        "ui-awesome/svg-sanitizer": "^0.2.0"
+        "ui-awesome/svg-sanitizer": "^0.3"
     },
     "require-dev": {
         "infection/infection": "^0.35",
@@ -46,18 +46,18 @@
     },
     "autoload": {
         "psr-4": {
-            "uiawesome\\htmlpurifier\\": "src"
+            "uiawesome\\html\\purifier\\": "src"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "uiawesome\\htmlpurifier\\benchmarks\\": "benchmarks",
-            "uiawesome\\htmlpurifier\\tests\\": "tests"
+            "uiawesome\\html\\purifier\\benchmarks\\": "benchmarks",
+            "uiawesome\\html\\purifier\\tests\\": "tests"
         }
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.2.x-dev"
+            "dev-main": "0.3.x-dev"
         }
     },
     "config": {

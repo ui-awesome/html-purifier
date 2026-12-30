@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\{Policy, Purifier};
-use uiawesome\htmlpurifier\tests\provider\PurifierIdProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{Policy, Purifier};
+use uiawesome\html\purifier\tests\provider\PurifierIdProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 /**
  * Unit tests for the IDs and references that {@see Purifier} writes with {@see Policy::withIds()}.

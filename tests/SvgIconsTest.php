@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Dom\{Element, HTMLDocument, XMLDocument};
 use PHPUnit\Framework\Attributes\{Group, TestWith};
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
-use uiawesome\htmlpurifier\{Policy, Rebuilder, SvgIcons};
+use uiawesome\html\purifier\{Policy, Rebuilder, SvgIcons};
 
 use function str_repeat;
 

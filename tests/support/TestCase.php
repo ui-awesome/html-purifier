@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\support;
+namespace uiawesome\html\purifier\tests\support;
 
-use uiawesome\htmlpurifier\{Policy, Purifier};
+use uiawesome\html\purifier\{Policy, Purifier};
 
 /**
  * Base test case with the assertions that every purified fragment and document must meet.

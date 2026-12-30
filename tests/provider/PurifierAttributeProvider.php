@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\PurifierAttributeTest;
+use uiawesome\html\purifier\tests\PurifierAttributeTest;
 
 use function str_repeat;
 

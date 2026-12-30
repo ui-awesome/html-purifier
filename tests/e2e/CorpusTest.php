@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\e2e;
+namespace uiawesome\html\purifier\tests\e2e;
 
 use Dom\{Element, HTMLDocument};
 use PHPUnit\Framework\Attributes\{CoversNothing, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\tests\e2e\support\{Browser, Corpus};
-use uiawesome\htmlpurifier\tests\provider\PurifierSvgProvider;
-use uiawesome\htmlpurifier\{Css, Policy, Purifier, Url};
+use uiawesome\html\purifier\tests\e2e\support\{Browser, Corpus};
+use uiawesome\html\purifier\tests\provider\PurifierSvgProvider;
+use uiawesome\html\purifier\{Css, Policy, Purifier, Url};
 
 use function count;
 use function dirname;

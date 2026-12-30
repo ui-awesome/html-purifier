@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\ParserLoadTest;
+use uiawesome\html\purifier\tests\ParserLoadTest;
 
 use function str_repeat;
 use function str_replace;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\CssProvider;
-use uiawesome\htmlpurifier\{Css, Url, UrlKind};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\CssProvider;
+use uiawesome\html\purifier\{Css, Url, UrlKind};
 
 use function array_column;
 use function setlocale;

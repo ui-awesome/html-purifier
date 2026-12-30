@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\TagBalanceTest;
+use uiawesome\html\purifier\tests\TagBalanceTest;
 
 use function str_repeat;
 use function strlen;

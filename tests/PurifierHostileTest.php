@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
 use ReflectionMethod;
-use uiawesome\htmlpurifier\{OrdinaryMarkup, ParserLoad, Policy, Purifier};
-use uiawesome\htmlpurifier\tests\provider\PurifierHostileProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{OrdinaryMarkup, ParserLoad, Policy, Purifier};
+use uiawesome\html\purifier\tests\provider\PurifierHostileProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 use function hrtime;
 use function intdiv;

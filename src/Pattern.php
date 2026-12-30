@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 use Closure;
 use RuntimeException;
-use uiawesome\htmlpurifier\exception\Message;
+use uiawesome\html\purifier\exception\Message;
 
 use function preg_last_error_msg;
 use function preg_match_all;

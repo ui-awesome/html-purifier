@@ -3,7 +3,7 @@
 HTML Purifier is framework-independent and requires PHP 8.4 or newer with the `dom` extension.
 
 ```bash
-composer require ui-awesome/html-purifier:^0.1
+composer require ui-awesome/html-purifier:^0.2
 ```
 
 Its only runtime dependency is `ui-awesome/svg-sanitizer`, which Composer installs with it. No cache directory, frontend
@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/vendor/autoload.php';
 
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Purifier;
 
 $html = (new Purifier())->purify('<p onclick="steal()">Hello <b>world</b></p><script>steal()</script>');
 

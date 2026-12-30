@@ -16,6 +16,11 @@ composer require ui-awesome/html-purifier:^0.2
 find src tests -name '*.php' -exec perl -pi -e 's/uiawesome\\htmlpurifier/uiawesome\\html\\purifier/g' {} +
 ```
 
-The package requires `ui-awesome/svg-sanitizer` `^0.3`, whose namespace changed to `uiawesome\svg\sanitizer`. Its
-[upgrade guide](https://github.com/ui-awesome/svg-sanitizer/blob/main/UPGRADE.md) has the command for projects that use
-it directly.
+The package requires `ui-awesome/svg-sanitizer` `^0.3`, whose namespace changed to `uiawesome\svg\sanitizer`. A project
+that also requires the sanitizer directly updates both packages in one command, because neither new version installs
+beside the old one of the other, and then follows the sanitizer's
+[upgrade guide](https://github.com/ui-awesome/svg-sanitizer/blob/main/UPGRADE.md):
+
+```bash
+composer require ui-awesome/html-purifier:^0.2 ui-awesome/svg-sanitizer:^0.3
+```

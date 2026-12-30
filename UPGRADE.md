@@ -1,26 +1,29 @@
 # Upgrade Guide
 
+Each release lists first what every project has to do, then the cases that apply only to some projects. When upgrading
+across several releases, apply them in order, oldest first.
+
 ## 0.2.0
 
-The namespace has one lowercase segment for each word of the package name. Class names, methods and output did not
-change.
+### Every project (0.2.0)
 
-| Before                     | After                       |
-| -------------------------- | --------------------------- |
-| `uiawesome\htmlpurifier\*` | `uiawesome\html\purifier\*` |
+1. Update the package and rename the namespace in the imports of the project, here in `src` and `tests`. Class names,
+   methods and output did not change.
 
-Update the package and the imports of the project, here in `src` and `tests`:
+   ```bash
+   composer require ui-awesome/html-purifier:^0.2
+   find src tests -name '*.php' -exec perl -pi -e 's/uiawesome\\htmlpurifier/uiawesome\\html\\purifier/g' {} +
+   ```
 
-```bash
-composer require ui-awesome/html-purifier:^0.2
-find src tests -name '*.php' -exec perl -pi -e 's/uiawesome\\htmlpurifier/uiawesome\\html\\purifier/g' {} +
-```
+   | Before                     | After                       |
+   | -------------------------- | --------------------------- |
+   | `uiawesome\htmlpurifier\*` | `uiawesome\html\purifier\*` |
 
-The package requires `ui-awesome/svg-sanitizer` `^0.3`, whose namespace changed to `uiawesome\svg\sanitizer`. A project
-that also requires the sanitizer directly updates both packages in one command, because neither new version installs
-beside the old one of the other, and then follows the sanitizer's
-[upgrade guide](https://github.com/ui-awesome/svg-sanitizer/blob/main/UPGRADE.md):
+### Only if the project does one of these (0.2.0)
 
-```bash
-composer require ui-awesome/html-purifier:^0.2 ui-awesome/svg-sanitizer:^0.3
-```
+- **Requires `ui-awesome/svg-sanitizer` directly.** Update both packages in one command, then apply the sanitizer's
+  [upgrade guide](https://github.com/ui-awesome/svg-sanitizer/blob/main/UPGRADE.md#030):
+
+  ```bash
+  composer require ui-awesome/html-purifier:^0.2 ui-awesome/svg-sanitizer:^0.3
+  ```

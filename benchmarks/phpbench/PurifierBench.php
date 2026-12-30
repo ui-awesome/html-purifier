@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\benchmarks\phpbench;
+namespace uiawesome\html\purifier\benchmarks\phpbench;
 
 use Generator;
 use PhpBench\Attributes\{Assert, BeforeMethods, Iterations, ParamProviders, Revs, Warmup};
-use uiawesome\htmlpurifier\benchmarks\support\Corpus;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\benchmarks\support\Corpus;
+use uiawesome\html\purifier\Purifier;
 
 use function array_diff;
 

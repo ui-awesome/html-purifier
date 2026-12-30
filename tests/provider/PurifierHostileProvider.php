@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\PurifierHostileTest;
+use uiawesome\html\purifier\tests\PurifierHostileTest;
 
 use function preg_replace_callback;
 use function str_repeat;

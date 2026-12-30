@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\exception;
+namespace uiawesome\html\purifier\exception;
 
 use function sprintf;
 

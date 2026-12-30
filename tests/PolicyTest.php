@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\PolicyProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
-use uiawesome\htmlpurifier\{AttributeType, Policy, Purifier, Vocabulary};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\PolicyProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
+use uiawesome\html\purifier\{AttributeType, Policy, Purifier, Vocabulary};
 
 use function array_diff_key;
 use function array_keys;

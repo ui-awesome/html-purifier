@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 use Dom\Element;
 
@@ -100,6 +100,7 @@ final class OutputLevel
     public function end(string $name): void
     {
         $ended = $this->closest($name);
+
         $inner = null;
 
         if ($ended === null) {

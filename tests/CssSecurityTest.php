@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, RunInSeparateProcess};
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
-use uiawesome\htmlpurifier\Css;
-use uiawesome\htmlpurifier\tests\provider\CssSecurityProvider;
+use uiawesome\html\purifier\Css;
+use uiawesome\html\purifier\tests\provider\CssSecurityProvider;
 
 use function array_column;
 use function count;
@@ -145,6 +145,7 @@ final class CssSecurityTest extends TestCase
             "\u{FFFD}",
             'é',
         ];
+
         $randomizer = new Randomizer(new Mt19937(20_261_226));
 
         for ($i = 0; $i < 200; ++$i) {

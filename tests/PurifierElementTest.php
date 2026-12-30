@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\{Policy, Purifier};
-use uiawesome\htmlpurifier\tests\provider\PurifierElementProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{Policy, Purifier};
+use uiawesome\html\purifier\tests\provider\PurifierElementProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 /**
  * Unit tests for the elements and text that {@see Purifier} keeps with the default policy.

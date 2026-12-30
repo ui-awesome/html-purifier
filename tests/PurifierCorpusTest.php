@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use Dom\{Comment, Element, HTMLDocument, ProcessingInstruction, Text};
 use PHPUnit\Framework\Attributes\{CoversNothing, DataProviderExternal, Group};
-use uiawesome\htmlpurifier\{ParserLoad, Policy, Purifier};
-use uiawesome\htmlpurifier\tests\provider\PurifierSecurityProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{ParserLoad, Policy, Purifier};
+use uiawesome\html\purifier\tests\provider\PurifierSecurityProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 use function explode;
 use function in_array;

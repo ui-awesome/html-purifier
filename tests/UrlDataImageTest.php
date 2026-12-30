@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\UrlDataImageProvider;
-use uiawesome\htmlpurifier\{Url, UrlKind};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\UrlDataImageProvider;
+use uiawesome\html\purifier\{Url, UrlKind};
 
 use function base64_encode;
 use function str_repeat;

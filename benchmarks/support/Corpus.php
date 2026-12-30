@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\benchmarks\support;
+namespace uiawesome\html\purifier\benchmarks\support;
 
 use InvalidArgumentException;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 use UnexpectedValueException;
 
 use function array_keys;

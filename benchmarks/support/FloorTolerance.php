@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\benchmarks\support;
+namespace uiawesome\html\purifier\benchmarks\support;
 
 use Attribute;
 use InvalidArgumentException;

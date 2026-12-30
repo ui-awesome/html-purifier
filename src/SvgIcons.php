@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier;
+namespace uiawesome\html\purifier;
 
 use Dom\{Element, HTMLDocument, XMLDocument};
-use uiawesome\svgsanitizer\Sanitizer;
+use uiawesome\svg\sanitizer\Sanitizer;
 
 use function array_pop;
 use function count;

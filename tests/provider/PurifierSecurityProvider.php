@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\{AttributeType, Policy};
-use uiawesome\htmlpurifier\tests\{PurifierCorpusTest, PurifierSecurityTest};
+use uiawesome\html\purifier\{AttributeType, Policy};
+use uiawesome\html\purifier\tests\{PurifierCorpusTest, PurifierSecurityTest};
 
 use function str_repeat;
 

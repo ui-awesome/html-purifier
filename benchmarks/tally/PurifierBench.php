@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\benchmarks\tally;
+namespace uiawesome\html\purifier\benchmarks\tally;
 
 use Tally\Attribute\{Before, DataProvider, Warmup};
 use Tally\Meter;
-use uiawesome\htmlpurifier\benchmarks\support\{Corpus, FloorTolerance};
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\benchmarks\support\{Corpus, FloorTolerance};
+use uiawesome\html\purifier\Purifier;
 
 /**
  * Counts the work of {@see Purifier} for every document of the shared corpus.

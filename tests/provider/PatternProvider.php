@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\Pattern;
-use uiawesome\htmlpurifier\tests\PatternTest;
+use uiawesome\html\purifier\Pattern;
+use uiawesome\html\purifier\tests\PatternTest;
 
 /**
  * Data provider for {@see PatternTest} test cases.

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use DOMDocument;
 use ErrorException;
 use PHPUnit\Framework\Attributes\{Group, RunInSeparateProcess};
 use ReflectionMethod;
-use uiawesome\htmlpurifier\{Policy, Purifier, Rebuilder};
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{Policy, Purifier, Rebuilder};
+use uiawesome\html\purifier\tests\support\TestCase;
 
 use function implode;
 use function ini_set;

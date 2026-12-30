@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\{ParserLoad, Pattern, Purifier};
-use uiawesome\htmlpurifier\tests\provider\PatternProvider;
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\{ParserLoad, Pattern, Purifier};
+use uiawesome\html\purifier\tests\provider\PatternProvider;
 
 use function ini_set;
 

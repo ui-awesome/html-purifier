@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\ParserLoad;
-use uiawesome\htmlpurifier\tests\provider\ParserLoadProvider;
+use uiawesome\html\purifier\ParserLoad;
+use uiawesome\html\purifier\tests\provider\ParserLoadProvider;
 
 /**
  * Unit tests for the limits of {@see ParserLoad}.

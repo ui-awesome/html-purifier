@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
-use uiawesome\htmlpurifier\tests\OutputLevelTest;
+use uiawesome\html\purifier\tests\OutputLevelTest;
 
 /**
  * Data provider for {@see OutputLevelTest} test cases.

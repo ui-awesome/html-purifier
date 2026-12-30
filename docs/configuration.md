@@ -65,9 +65,9 @@ A keyword list is compared with the value as written and with its lowercase form
 written. Lowercase keywords therefore accept any letter case, while `['Right']` accepts `Right` only.
 
 ```php
-use uiawesome\htmlpurifier\AttributeType;
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\AttributeType;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $policy = (new Policy())
     ->withAttributes(
@@ -94,8 +94,8 @@ the content use every class of the page: on a page with utility classes, `class=
 the page. Limit the names when the page has such classes.
 
 ```php
-use uiawesome\htmlpurifier\Policy;
-use uiawesome\htmlpurifier\Purifier;
+use uiawesome\html\purifier\Policy;
+use uiawesome\html\purifier\Purifier;
 
 $purifier = new Purifier((new Policy())->withClasses('language-*', 'note'));
 

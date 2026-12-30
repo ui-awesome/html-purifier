@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Dom\Element;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\OutputLevel;
-use uiawesome\htmlpurifier\tests\provider\OutputLevelProvider;
+use uiawesome\html\purifier\OutputLevel;
+use uiawesome\html\purifier\tests\provider\OutputLevelProvider;
 
 /**
  * Unit tests for the open elements that {@see OutputLevel} holds.

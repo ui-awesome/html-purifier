@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
-use uiawesome\htmlpurifier\{Css, Policy, Purifier, Url};
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\{Css, Policy, Purifier, Url};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 use function hrtime;
 use function str_repeat;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\e2e\support;
+namespace uiawesome\html\purifier\tests\e2e\support;
 
 use RuntimeException;
 

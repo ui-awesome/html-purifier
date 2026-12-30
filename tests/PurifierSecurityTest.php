@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
-use uiawesome\htmlpurifier\Purifier;
-use uiawesome\htmlpurifier\tests\provider\PurifierSecurityProvider;
-use uiawesome\htmlpurifier\tests\support\TestCase;
+use uiawesome\html\purifier\Purifier;
+use uiawesome\html\purifier\tests\provider\PurifierSecurityProvider;
+use uiawesome\html\purifier\tests\support\TestCase;
 
 /**
  * Adversarial tests for {@see Purifier} with known attacks.

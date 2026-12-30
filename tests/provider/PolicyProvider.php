@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\{AttributeType, Css, Policy, Url};
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\PolicyTest;
+use uiawesome\html\purifier\{AttributeType, Css, Policy, Url};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\PolicyTest;
 
 /**
  * Data provider for {@see PolicyTest} test cases.

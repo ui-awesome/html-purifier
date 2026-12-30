@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use PHPUnit\Framework\Attributes\{Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\CssNodeType;
-use uiawesome\htmlpurifier\CssParser;
+use uiawesome\html\purifier\{CssNodeType, CssParser};
 
 /**
  * Unit tests for the component values that {@see CssParser} reads.

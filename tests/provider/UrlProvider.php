@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests\provider;
+namespace uiawesome\html\purifier\tests\provider;
 
 use Closure;
-use uiawesome\htmlpurifier\tests\UrlTest;
-use uiawesome\htmlpurifier\{Url, UrlKind};
+use uiawesome\html\purifier\tests\UrlTest;
+use uiawesome\html\purifier\{Url, UrlKind};
 
 /**
  * Data provider for {@see UrlTest} test cases.

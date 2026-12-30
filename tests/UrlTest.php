@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace uiawesome\htmlpurifier\tests;
+namespace uiawesome\html\purifier\tests;
 
 use Closure;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use uiawesome\htmlpurifier\exception\Message;
-use uiawesome\htmlpurifier\tests\provider\UrlProvider;
-use uiawesome\htmlpurifier\{Url, UrlKind};
+use uiawesome\html\purifier\exception\Message;
+use uiawesome\html\purifier\tests\provider\UrlProvider;
+use uiawesome\html\purifier\{Url, UrlKind};
 
 use function str_repeat;
 
@@ -89,7 +89,10 @@ final class UrlTest extends TestCase
             $sanitizer->sanitize(' https://a.example/12 '),
             'Surrounding spaces must not count.',
         );
-        self::assertNull($sanitizer->sanitize('https://a.example/123'), 'A longer URL must be rejected.');
+        self::assertNull(
+            $sanitizer->sanitize('https://a.example/123'),
+            'A longer URL must be rejected.',
+        );
         self::assertNull(
             $sanitizer->sanitize('https://user@a.example/'),
             'A long input must be rejected even when the result would fit.',
